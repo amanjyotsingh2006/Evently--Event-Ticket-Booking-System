@@ -248,3 +248,118 @@ export const cancelBooking = async (req, res) => {
         await session.endSession();
     }
 };
+
+
+export const getAllBookings = async (req, res) => {
+    try {
+        const bookings = await Booking.find()
+            .populate("user", "name email")
+            .populate("event", "eventCode name venue category date ticketPrice")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: bookings.length,
+            data: bookings,
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+
+
+
+
+export const adminCancelBooking = async (req, res) => {
+    const session = await mongoose.startSession();
+
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking ID"
+            });
+        }
+
+        let cancelledBooking;
+
+        await session.withTransaction(async () => {
+            const booking = await Booking.findById(req.params.id).session(session);
+
+            if (!booking) {
+                throw Object.assign(new Error("Booking not found"), {
+                    statusCode: 404
+                });
+            }
+
+            if (booking.status === "cancelled") {
+                throw Object.assign(new Error("Booking is already cancelled"), {
+                    statusCode: 400
+                });
+            }
+
+            const event = await Event.findById(booking.event).session(session);
+
+            if (!event) {
+                throw Object.assign(new Error("Associated event not found"), {
+                    statusCode: 404
+                });
+            }
+
+            if (event.date <= new Date()) {
+                throw Object.assign(new Error("Cannot cancel booking after event date"), {
+                    statusCode: 400
+                });
+            }
+
+            const result = await Booking.updateOne(
+                {
+                    _id: booking._id,
+                    status: "confirmed"
+                },
+                {
+                    $set: { status: "cancelled" }
+                },
+                { session }
+            );
+
+            if (result.modifiedCount !== 1) {
+                throw Object.assign(new Error("Booking could not be cancelled"), {
+                    statusCode: 409
+                });
+            }
+
+            await Event.updateOne(
+                { _id: booking.event },
+                {
+                    $inc: { availableSeats: booking.tickets }
+                },
+                { session }
+            );
+
+            cancelledBooking = await Booking.findById(booking._id)
+                .populate("user", "name email")
+                .populate("event", "eventCode name venue category date ticketPrice")
+                .session(session);
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Booking cancelled successfully",
+            data: cancelledBooking
+        });
+
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message
+        });
+    } finally {
+        await session.endSession();
+    }
+};
