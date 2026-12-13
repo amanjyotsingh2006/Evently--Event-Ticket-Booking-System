@@ -1,11 +1,11 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://192.168.1.4:8003/api",
-  headers: {
-    "Content-Type": "application/json",
-  },
+    baseURL: "https://tdd-kata-event-ticket-booking-syste.vercel.app/api",
+    withCredentials: true,
 });
+
+console.log("API BASE URL:", import.meta.env.VITE_API_URL);
 
 api.interceptors.request.use(
   (config) => {

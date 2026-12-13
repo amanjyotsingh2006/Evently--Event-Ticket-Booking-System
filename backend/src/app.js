@@ -9,7 +9,7 @@ const app = express()
 
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://192.168.1.4:5173"],
+    origin: ["https://frontend-grace-2362.vercel.app", "https://frontend-kappa-green-59.vercel.app", "http://localhost:5173", "http://192.168.1.4:5173"],
     credentials: true,
   })
 );
