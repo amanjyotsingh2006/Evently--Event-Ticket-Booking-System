@@ -1,0 +1,3165 @@
+Your My Bookings page currently has its own navbar and footer, while Layout.jsx already renders the shared Header and Footer.
+
+To make the page consistent, we'll:
+- Remove the duplicate navbar from MyBookings.jsx.
+- Remove the duplicate footer.
+- Let the shared Layout.jsx handle both.
+- Make the My Bookings content fill the available screen height, keeping the footer at the bottom.
+1. Update `MyBookings.jsx`
+Remove these parts completely:
+- The entire {/* Navbar */} section, from <header> to </header>.
+- The entire {/* Footer */} section, from <footer> to </footer>.
+Then change your main wrapper from:
+<div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+to:
+<div className="min-h-full flex flex-col bg-slate-50 text-slate-800">
+Change your main content from:
+<main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 py-8 flex flex-col gap-8">
+to:
+<main className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-10 flex flex-col gap-8">
+This allows the page to use the height available between your shared header and footer.
+2. Update `Layout.jsx`
+Use this:
+import { Outlet } from "react-router-dom";
+import Header from "./Header";
+import Footer from "./Footer";
+
+function Layout() {
+  return (
+    <div className="app-layout min-h-screen flex flex-col">
+      <Header />
+
+      <main className="main-content flex-1 flex flex-col">
+        <Outlet />
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
+
+export default Layout;
+3. Update the My Bookings route in `App.jsx`
+Make sure My Bookings is inside the shared Layout:
+<Route element={<Layout />}>
+  <Route path="/home" element={<Home />} />
+  <Route path="/events" element={<Event />} />
+  <Route path="/events/:id" element={<EventDetails />} />
+  <Route path="/my-bookings" element={<MyBookings />} />
+  <Route path="/register" element={<Register />} />
+  <Route path="/login" element={<Login />} />
+</Route>
+Expected result
+- One consistent header across all pages.
+- One consistent footer across all pages.
+- No duplicate navbar or footer on My Bookings.
+- My Bookings content fills the available space.
+- Footer stays at the bottom on pages with little content and moves down naturally when there are many bookings.
+Important: Keep your existing booking fetching, cancellation, statistics, and booking cards unchanged.
+
+when logged in it should not show layout, header, footer it give seperate dashboard header and footer file code and will paste it to when logged in show this
+Got it. You want two separate layouts in Evently:
+- Before login: Use your existing Layout.jsx, Header.jsx, and Footer.jsx.
+- After login: Use a separate dashboard layout with its own dashboard header and footer. The normal Header and Footer should not appear.
+We'll create three new files and update App.jsx. Your existing public layout will remain unchanged.
+1. Create DashboardHeader.jsx
+Path: frontend/src/components/DashboardHeader.jsx
+
+This uses the dark navy Evently header, navigation links, username dropdown, logout, and mobile menu from your My Bookings design.
+
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+
+function DashboardHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  const navigate = useNavigate();
+  const token = localStorage.getItem("token");
+
+  let user = {};
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    user = {};
+  }
+
+  const username =
+    user.name || user.fullName || user.username || "User";
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("refreshToken");
+
+    navigate("/login", { replace: true });
+  };
+
+  const navLinks = [
+    { name: "Home", path: "/home" },
+    { name: "Explore Events", path: "/events" },
+    { name: "My Bookings", path: "/my-bookings" },
+  ];
+
+  return (
+    <header className="sticky top-0 z-30 bg-[#171C2F] text-white border-b border-[#252C42]">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
+
+        {/* Logo */}
+        <Link to="/home" className="flex items-center gap-2">
+          <span className="w-9 h-9 rounded bg-orange-500 flex items-center justify-center text-xl">
+            🎟
+          </span>
+          <span className="font-bold text-xl">Evently</span>
+        </Link>
+
+        {/* Desktop Navigation */}
+        <nav className="hidden md:flex items-center gap-8 text-sm">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              className={({ isActive }) =>
+                `py-5 ${
+                  isActive
+                    ? "border-b-2 border-orange-500 text-white"
+                    : "text-indigo-200 hover:text-white"
+                }`
+              }
+            >
+              {link.name}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Profile Dropdown */}
+        <div className="hidden md:block relative">
+          <button
+            onClick={() => setProfileOpen(!profileOpen)}
+            className="flex items-center gap-2 bg-[#252C42] rounded-full px-3 py-1.5 hover:bg-[#343D58]"
+          >
+            <span className="w-7 h-7 rounded-full bg-orange-500 flex items-center justify-center font-semibold">
+              {username.charAt(0).toUpperCase()}
+            </span>
+            <span className="text-sm">{username}</span>
+            <span className="text-xs">{profileOpen ? "▲" : "▼"}</span>
+          </button>
+
+          {profileOpen && (
+            <div className="absolute right-0 top-12 w-52 bg-white text-slate-800 rounded-lg shadow-xl overflow-hidden">
+              <div className="px-4 py-3 border-b">
+                <p className="font-semibold text-sm">{username}</p>
+                <p className="text-xs text-slate-500 truncate">
+                  {user.email}
+                </p>
+              </div>
+
+              <button
+                onClick={handleLogout}
+                className="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50"
+              >
+                ↪ Logout
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Menu Button */}
+        <button
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="md:hidden bg-[#252C42] px-3 py-2 rounded"
+          aria-label="Toggle navigation menu"
+        >
+          ☰
+        </button>
+      </div>
+
+      {/* Mobile Navigation */}
+      {menuOpen && (
+        <nav className="md:hidden bg-[#171C2F] px-5 py-4 flex flex-col gap-4 border-t border-gray-700">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              onClick={() => setMenuOpen(false)}
+              className={({ isActive }) =>
+                isActive ? "text-orange-400" : "text-white"
+              }
+            >
+              {link.name}
+            </NavLink>
+          ))}
+
+          <div className="border-t border-gray-700 pt-3">
+            <p className="text-sm mb-3">{username}</p>
+            <button
+              onClick={handleLogout}
+              className="text-red-400 text-sm"
+            >
+              ↪ Logout
+            </button>
+          </div>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+export default DashboardHeader;
+
+2. Create DashboardFooter.jsx
+Path: frontend/src/components/DashboardFooter.jsx
+
+import { Link } from "react-router-dom";
+
+function DashboardFooter() {
+  return (
+    <footer className="bg-[#171C2F] text-indigo-200 px-5 py-7 mt-auto">
+      <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4 text-sm">
+        <Link to="/home" className="font-semibold text-white">
+          🎟 Evently — Event Ticket Booking System
+        </Link>
+
+        <div className="flex gap-5">
+          <Link to="/events" className="hover:text-white">
+            Explore Events
+          </Link>
+
+          <Link to="/my-bookings" className="hover:text-white">
+            My Bookings
+          </Link>
+        </div>
+
+        <span>© {new Date().getFullYear()} Evently</span>
+      </div>
+    </footer>
+  );
+}
+
+export default DashboardFooter;
+
+3. Create DashboardLayout.jsx
+Path: frontend/src/components/DashboardLayout.jsx
+
+This layout will use only the dashboard header and footer.
+
+import { Outlet } from "react-router-dom";
+import DashboardHeader from "./DashboardHeader";
+import DashboardFooter from "./DashboardFooter";
+
+function DashboardLayout() {
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <DashboardHeader />
+
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
+
+      <DashboardFooter />
+    </div>
+  );
+}
+
+export default DashboardLayout;
+
+4. Update App.jsx
+Now separate public routes from logged-in dashboard routes.
+
+Replace your App.jsx with:
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+import Layout from "./components/Layout";
+import DashboardLayout from "./components/DashboardLayout";
+
+import Home from "./pages/user/Home/HomePage.jsx";
+import Event from "./pages/user/Explore_Events/EventPage.jsx";
+import EventDetails from "./pages/user/Explore_Events/EventDetails.jsx";
+import Register from "./pages/Register/Register.jsx";
+import Login from "./pages/Login/Login.jsx";
+import MyBookings from "./pages/user/My_Booking/MyBookings.jsx";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public Layout: Normal Header and Footer */}
+        <Route element={<Layout />}>
+          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/events" element={<Event />} />
+          <Route path="/events/:id" element={<EventDetails />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+        </Route>
+
+        {/* Dashboard Layout: Dashboard Header and Footer */}
+        <Route element={<DashboardLayout />}>
+          <Route path="/my-bookings" element={<MyBookings />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
+5. Update MyBookings.jsx
+In your existing file, remove:
+1. The entire custom <header>...</header> section.
+2. The entire custom <footer>...</footer> section.
+Keep your booking content, statistics, cancellation modal, and API calls.
+
+Your return structure should now look like this:
+return (
+  <div className="w-full flex-1 flex flex-col bg-slate-50 text-slate-800">
+
+    <main className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-10 flex flex-col gap-8">
+
+      {/* Keep all your existing content here:
+          Welcome Header
+          Error Message
+          Booking Statistics
+          Bookings
+      */}
+
+    </main>
+
+    {/* Keep your existing Cancellation Confirmation Modal here */}
+
+  </div>
+);
+Important authentication adjustment: Move your if (!token) return <Navigate ... /> check below all your hooks. Your useEffect should only fetch bookings when a token exists:
+useEffect(() => {
+  if (token) {
+    fetchBookings();
+  }
+}, []);
+
+if (!token) {
+  return <Navigate to="/login" replace />;
+}
+Keep all other booking logic unchanged.
+Final folder structure
+ src/components/
+ Layout.jsx Public
+
+ Header.jsx
+ Footer.jsx
+ DashboardLayout.jsx Logged in
+
+ DashboardHeader.jsx
+ DashboardFooter.jsx
+Expected behavior:
+Page	Header	Footer
+Home	Public Header	Public Footer
+Explore Events	Public Header	Public Footer
+Login	Public Header	Public Footer
+Register	Public Header	Public Footer
+My Bookings	Dashboard Header	Dashboard Footer
+This keeps the two layouts completely separate. Later, you can put other authenticated pages, such as Profile or Booking Details, inside DashboardLayout as well.
+
+<files>
+<file name="frontend\src\App.jsx">
+<![CDATA[
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+import Layout from "./components/Layout";
+import DashboardLayout from "./components/DashboardLayout";
+
+import Home from "./pages/user/Home/HomePage.jsx";
+import Event from "./pages/user/Explore_Events/EventPage.jsx";
+import EventDetails from "./pages/user/Explore_Events/EventDetails.jsx";
+import Register from "./pages/Register/Register.jsx";
+import Login from "./pages/Login/Login.jsx";
+import MyBookings from "./pages/user/My_Booking/MyBookings.jsx";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public Layout: Normal Header and Footer */}
+        <Route element={<Layout />}>
+          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/events" element={<Event />} />
+          <Route path="/events/:id" element={<EventDetails />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+        </Route>
+
+        {/* Dashboard Layout: Dashboard Header and Footer */}
+        <Route element={<DashboardLayout />}>
+          <Route path="/my-bookings" element={<MyBookings />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
+]]>
+</file>
+<file name="frontend\src\services\bookingService.js">
+<![CDATA[
+import api from "./api";
+
+// Create a booking
+export const createBooking = async (bookingData) => {
+  const response = await api.post("/booking", bookingData);
+  return response.data;
+};
+
+// Get logged-in user's bookings
+export const getMyBookings = async () => {
+  const response = await api.get("/booking/my-bookings");
+  return response.data;
+};
+
+// Cancel booking
+export const cancelBooking = async (bookingId) => {
+  const response = await api.patch(
+    /booking/${bookingId}/cancel
+  );
+
+  return response.data;
+};
+]]>
+</file>
+<file name="backend\src\routes\booking.routes.js">
+<![CDATA[
+import express from "express"
+import protectRoute from "../middleware/auth.middleware.js"
+import { bookTickets, cancelBooking, getBookingById, viewMyBookings } from "../controller/booking.controller.js"
+
+const router = express.Router()
+
+router.post("/", protectRoute, bookTickets)
+router.get("/my-bookings", protectRoute, viewMyBookings)
+router.get("/:id", protectRoute, getBookingById)
+router.patch("/:id/cancel", protectRoute, cancelBooking)
+
+export default router
+]]>
+</file>
+<file name="frontend\src\components\Footer.jsx">
+<![CDATA[
+import { Link } from "react-router-dom";
+import { Ticket } from "lucide-react";
+import "../styles/Layout.css";
+
+function Footer() {
+  return (
+    <footer className="evently-footer">
+      <div className="footer-container">
+
+        {/* Footer Logo and Description */}
+        <div className="footer-brand">
+          <Link to="/" className="footer-logo">
+            <span className="logo-icon">
+              <Ticket size={22} strokeWidth={2.5} />
+            </span>
+            <span>Evently</span>
+          </Link>
+
+          <p>Event Ticket Booking System</p>
+        </div>
+
+        {/* Footer Links */}
+        <div className="footer-right">
+          <nav className="footer-nav">
+            <Link to="/events">Explore Events</Link>
+            <Link to="/my-bookings">My Bookings</Link>
+          </nav>
+
+          <p className="copyright">
+            © {new Date().getFullYear()} Evently
+          </p>
+        </div>
+
+      </div>
+    </footer>
+  );
+}
+
+export default Footer;
+]]>
+</file>
+<file name="frontend\src\components\Header.jsx">
+<![CDATA[
+import { useState, useEffect } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Ticket, Menu, X } from "lucide-react";
+import "../styles/Layout.css";
+
+function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+
+  // Close mobile menu whenever the route changes
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  // Prevent background scrolling while the drawer is open
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  const navLinks = [
+    { name: "Home", path: "/home" },
+    { name: "Explore Events", path: "/events" },
+    { name: "My Bookings", path: "/my-bookings" },
+  ];
+
+  return (
+    <>
+      <header className="evently-header">
+        <div className="header-container">
+
+          {/* Logo */}
+          <Link to="/" className="header-logo">
+            <span className="logo-icon">
+              <Ticket size={22} strokeWidth={2.5} />
+            </span>
+            <span>Evently</span>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="desktop-nav">
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                end={link.path === "/"}
+                className={({ isActive }) =>
+                  nav-link ${isActive ? "active" : ""}
+                }
+              >
+                {link.name}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Desktop Auth Buttons */}
+          <div className="desktop-auth">
+            <Link to="/login" className="login-link">
+              Login
+            </Link>
+
+            <Link to="/register" className="register-button">
+              Register
+            </Link>
+          </div>
+
+          {/* Mobile Hamburger */}
+          <button
+            className="hamburger-button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={menuOpen}
+          >
+            <Menu size={24} />
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Overlay */}
+      <div
+        className={mobile-overlay ${menuOpen ? "show" : ""}}
+        onClick={() => setMenuOpen(false)}
+      />
+
+      {/* Mobile Drawer */}
+      <aside className={mobile-drawer ${menuOpen ? "open" : ""}}>
+
+        <div className="drawer-header">
+          <h2>Menu</h2>
+
+          <button
+            className="drawer-close"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Close navigation menu"
+          >
+            <X size={24} />
+          </button>
+        </div>
+
+        {/* Mobile Navigation */}
+        <nav className="mobile-nav">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              end={link.path === "/"}
+              className={({ isActive }) =>
+                mobile-nav-link ${isActive ? "active" : ""}
+              }
+              onClick={() => setMenuOpen(false)}
+            >
+              {link.name}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Mobile Authentication */}
+        <div className="mobile-auth">
+          <Link
+            to="/login"
+            className="mobile-login-button"
+            onClick={() => setMenuOpen(false)}
+          >
+            Login
+          </Link>
+
+          <Link
+            to="/register"
+            className="mobile-register-button"
+            onClick={() => setMenuOpen(false)}
+          >
+            Register
+          </Link>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export default Header;
+]]>
+</file>
+<file name="frontend\src\pages\user\My_Booking\MyBookings.jsx">
+<![CDATA[
+
+import React, { useEffect, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import {
+  getMyBookings,
+  cancelBooking,
+} from "../../../services/bookingService.js";
+
+function MyBookings() {
+  const navigate = useNavigate();
+
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedBooking, setSelectedBooking] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  // Authentication
+  const token = localStorage.getItem("token");
+
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+  // Username
+  const username = user.name || user.fullName || user.username || "User";
+
+  // Logout
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    localStorage.removeItem("refreshToken");
+
+    navigate("/login", { replace: true });
+  };
+
+  // Redirect if not logged in
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Fetch bookings from backend
+  const fetchBookings = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getMyBookings();
+
+      setBookings(response.data || []);
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Unable to fetch your bookings."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBookings();
+  }, []);
+
+  // Booking statistics
+  const total = bookings.length;
+
+  const confirmed = bookings.filter(
+    (booking) => booking.status === "confirmed"
+  ).length;
+
+  const cancelled = bookings.filter(
+    (booking) => booking.status === "cancelled"
+  ).length;
+
+  // Format event date
+  const formatDate = (date) => {
+    if (!date) return "Date unavailable";
+
+    return new Date(date).toLocaleDateString("en-IN", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  // Format currency
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(price || 0);
+  };
+
+  // Cancel booking using backend
+  const confirmCancellation = async () => {
+    if (!selectedBooking) return;
+
+    try {
+      setCancelling(true);
+
+      await cancelBooking(selectedBooking._id);
+
+      // Update UI after successful cancellation
+      setBookings((prev) =>
+        prev.map((booking) =>
+          booking._id === selectedBooking._id
+            ? { ...booking, status: "cancelled" }
+       
+You need two different layouts based on the user's login status:
+- Not logged in: Show the normal Header and Footer.
+- Logged in: Show the new DashboardHeader and DashboardFooter on every page, including Home, Explore Events, Event Details and My Bookings.
+You already have Layout.jsx and DashboardLayout.jsx. We'll make Layout.jsx automatically decide which header and footer to display. This way, you don't need to change every page individually.
+1. Create DashboardHeader.jsx
+Create this file:
+
+src/components/DashboardHeader.jsx
+
+This uses the logged-in header design from your My Bookings page, with a profile dropdown and logout.
+
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Ticket, Menu, X } from "lucide-react";
+
+function DashboardHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  const navigate = useNavigate();
+
+  const token =
+    localStorage.getItem("token") ||
+    localStorage.getItem("accessToken");
+
+  let user = {};
+
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    user = {};
+  }
+
+  const username =
+    user.name || user.fullName || user.username || "User";
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("user");
+
+    navigate("/login", { replace: true });
+  };
+
+  const navLinks = [
+    { name: "Home", path: "/home" },
+    { name: "Explore Events", path: "/events" },
+    { name: "My Bookings", path: "/my-bookings" },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-[#171C2F] text-white border-b border-[#252C42]">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
+
+        {/* Logo */}
+        <Link to="/home" className="flex items-center gap-2">
+          <span className="w-9 h-9 rounded bg-orange-500 flex items-center justify-center">
+            <Ticket size={22} />
+          </span>
+          <span className="font-bold text-xl">Evently</span>
+        </Link>
+
+        {/* Desktop Navigation */}
+        <nav className="hidden md:flex items-center gap-8 text-sm">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              className={({ isActive }) =>
+                `py-5 transition ${
+                  isActive
+                    ? "border-b-2 border-orange-500 text-white"
+                    : "text-indigo-200 hover:text-white"
+                }`
+              }
+            >
+              {link.name}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Profile Dropdown */}
+        <div className="hidden md:block relative">
+          <button
+            onClick={() => setProfileOpen(!profileOpen)}
+            className="flex items-center gap-2 bg-[#252C42] rounded-full px-3 py-1.5 hover:bg-[#343D58]"
+          >
+            <img
+              src={
+                user.profileImage ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=EA6A12&color=ffffff`
+              }
+              alt="Profile"
+              className="w-7 h-7 rounded-full object-cover"
+            />
+
+            <span className="text-sm">{username}</span>
+            <span className="text-xs">
+              {profileOpen ? "▲" : "▼"}
+            </span>
+          </button>
+
+          {profileOpen && (
+            <div className="absolute right-0 top-12 w-52 bg-white text-slate-800 rounded-lg shadow-xl border overflow-hidden">
+
+              <div className="px-4 py-3 border-b">
+                <p className="font-semibold text-sm">{username}</p>
+                <p className="text-xs text-slate-500 truncate">
+                  {user.email}
+                </p>
+              </div>
+
+              <button
+                onClick={handleLogout}
+                className="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50"
+              >
+                ↪ Logout
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Menu Button */}
+        <button
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="md:hidden bg-[#252C42] p-2 rounded"
+          aria-label="Toggle navigation"
+        >
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </div>
+
+      {/* Mobile Navigation */}
+      {menuOpen && (
+        <nav className="md:hidden bg-[#171C2F] px-5 py-4 flex flex-col gap-4 border-t border-gray-700">
+
+          {navLinks.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              onClick={() => setMenuOpen(false)}
+              className="text-indigo-200 hover:text-white"
+            >
+              {link.name}
+            </Link>
+          ))}
+
+          <div className="border-t border-gray-700 pt-4">
+            <p className="text-sm font-semibold">{username}</p>
+            <p className="text-xs text-indigo-200 mb-3">
+              {user.email}
+            </p>
+
+            <button
+              onClick={handleLogout}
+              className="text-red-400 text-sm font-semibold"
+            >
+              Logout
+            </button>
+          </div>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+export default DashboardHeader;
+
+2. Create DashboardFooter.jsx
+Create:
+
+src/components/DashboardFooter.jsx
+
+import { Link } from "react-router-dom";
+import { Ticket } from "lucide-react";
+import "../styles/Layout.css";
+
+function DashboardFooter() {
+  return (
+    <footer className="bg-[#171C2F] text-indigo-200 px-5 py-7 mt-auto">
+      <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4 text-sm">
+
+        <Link to="/home" className="flex items-center gap-2">
+          <Ticket size={21} className="text-orange-500" />
+          <span className="font-semibold text-white">
+            Evently — Event Ticket Booking System
+          </span>
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-5">
+          <Link to="/events" className="hover:text-white">
+            Explore Events
+          </Link>
+
+          <Link to="/my-bookings" className="hover:text-white">
+            My Bookings
+          </Link>
+
+          <span>© {new Date().getFullYear()} Evently</span>
+        </div>
+
+      </div>
+    </footer>
+  );
+}
+
+export default DashboardFooter;
+
+3. Update
+
+i've created it now give full code to paste in pages
+Since your Layout.jsx and DashboardLayout.jsx will handle the headers and footers, you should not add any Header or Footer components inside individual pages.
+
+You only need to update MyBookings.jsx to remove its duplicate navbar and footer. Your Home, EventPage and EventDetails pages can keep their existing content.
+1. Update MyBookings.jsx
+Make these changes to your existing file.
+
+A. Remove these imports:
+import { Link, Navigate, useNavigate } from "react-router-dom";
+Replace with:
+import { Link, Navigate } from "react-router-dom";
+B. Inside MyBookings(), remove:
+const navigate = useNavigate();
+Also remove these states because they were only used by the old navbar:
+const [menuOpen, setMenuOpen] = useState(false);
+const [profileOpen, setProfileOpen] = useState(false);
+C. Remove the logout function completely:
+const handleLogout = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  localStorage.removeItem("refreshToken");
+
+  navigate("/login", { replace: true });
+};
+D. Replace your entire return JSX with this:
+
+return (
+  <div className="min-h-full flex flex-col bg-slate-50 text-slate-800">
+
+    {/* Main Content */}
+    <main className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-10 flex flex-col gap-8">
+
+      {/* Welcome Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-4xl font-bold">
+            Welcome back, {username}
+          </h1>
+
+          <p className="text-slate-500 text-sm mt-2">
+            Track your upcoming event tickets, booking history, and cancellations.
+          </p>
+        </div>
+
+        <Link
+          to="/events"
+          className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 rounded-md text-sm font-semibold"
+        >
+          Explore Events
+        </Link>
+      </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="bg-red-100 text-red-700 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
+      {/* Booking Statistics */}
+      <section className="grid grid-cols-3 gap-3 md:gap-6">
+        <StatCard title="Total Bookings" count={total} icon="🎟" />
+
+        <StatCard
+          title="Confirmed Bookings"
+          count={confirmed}
+          icon="✓"
+          color="text-green-700"
+        />
+
+        <StatCard
+          title="Cancelled Bookings"
+          count={cancelled}
+          icon="✕"
+          color="text-red-600"
+        />
+      </section>
+
+      {/* Bookings */}
+      <section className="space-y-5">
+        <h2 className="text-xl md:text-2xl font-bold">
+          Your Booked Events
+        </h2>
+
+        {/* Loading */}
+        {loading && (
+          <div className="bg-white rounded-xl p-10 text-center">
+            <div className="animate-spin w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+
+            <p className="text-slate-500">
+              Loading your bookings...
+            </p>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!loading && bookings.length === 0 && (
+          <div className="bg-white rounded-xl border border-slate-200 p-10 text-center">
+            <div className="text-5xl mb-4">🎟</div>
+
+            <h3 className="text-xl font-bold">
+              No bookings yet
+            </h3>
+
+            <p className="text-slate-500 mt-2">
+              You haven't booked any events yet.
+            </p>
+
+            <Link
+              to="/events"
+              className="inline-block mt-5 bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 rounded-md text-sm font-semibold"
+            >
+              Explore Events
+            </Link>
+          </div>
+        )}
+
+        {/* Booking Cards */}
+        {!loading && bookings.map((booking) => {
+          const event = booking.event || {};
+
+          return (
+            <article
+              key={booking._id}
+              className={`bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden p-4 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center ${
+                booking.status === "cancelled" ? "opacity-85" : ""
+              }`}
+            >
+              {/* Event Placeholder */}
+              <div className="md:col-span-3">
+                <div className="w-full aspect-video rounded-lg bg-gradient-to-br from-[#171C2F] to-[#343D60] flex flex-col items-center justify-center text-white">
+                  <span className="text-5xl">🎟</span>
+
+                  <span className="text-xs mt-2 text-indigo-200">
+                    {event.category || "Event"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Event Information */}
+              <div className="md:col-span-6 space-y-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                      booking.status === "confirmed"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    ● {booking.status === "confirmed"
+                      ? "Confirmed"
+                      : "Cancelled"}
+                  </span>
+
+                  <span className="text-slate-500 text-sm font-mono">
+                    {event.eventCode || booking._id.slice(-8).toUpperCase()}
+                  </span>
+                </div>
+
+                <h3 className="text-lg font-semibold">
+                  {event.name || "Event unavailable"}
+                </h3>
+
+                <p className="text-sm text-slate-500">
+                  {formatDate(event.date)}
+                  {" • "}
+                  {event.venue || "Venue unavailable"}
+                </p>
+
+                <div className="flex flex-wrap gap-5 text-sm pt-2">
+                  <span>
+                    <strong>{booking.tickets}</strong> Tickets
+                  </span>
+
+                  <span>
+                    Total:{" "}
+                    <strong>{formatPrice(booking.totalPrice)}</strong>
+                  </span>
+
+                  <span className="text-slate-400 text-xs">
+                    Booked on {formatDate(booking.bookedAt)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="md:col-span-3 flex flex-row md:flex-col gap-2">
+                {event._id ? (
+                  <Link
+                    to={`/events/${event._id}`}
+                    className="flex-1 text-center border border-slate-300 rounded-md py-2.5 text-sm font-semibold hover:bg-slate-100"
+                  >
+                    View Event
+                  </Link>
+                ) : (
+                  <button
+                    disabled
+                    className="flex-1 border border-slate-200 text-slate-400 rounded-md py-2.5 text-sm"
+                  >
+                    View Event
+                  </button>
+                )}
+
+                {booking.status === "confirmed" ? (
+                  <button
+                    onClick={() => setSelectedBooking(booking)}
+                    className="flex-1 bg-red-100 text-red-700 hover:bg-red-600 hover:text-white rounded-md py-2.5 text-sm font-semibold transition"
+                  >
+                    Cancel Booking
+                  </button>
+                ) : (
+                  <span className="text-red-600 text-sm text-center py-2">
+                    Booking cancelled
+                  </span>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </section>
+    </main>
+
+    {/* Cancellation Confirmation Modal */}
+    {selectedBooking && (
+      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden">
+          <div className="p-6">
+            <h2 className="text-xl font-bold">
+              Cancel this booking?
+            </h2>
+
+            <p className="text-slate-500 text-sm mt-3">
+              Are you sure you want to cancel your booking for{" "}
+              <strong>
+                {selectedBooking.event?.name || "this event"}
+              </strong>
+              ?
+            </p>
+          </div>
+
+          <div className="bg-slate-100 p-5 flex justify-end gap-3">
+            <button
+              onClick={() => setSelectedBooking(null)}
+              disabled={cancelling}
+              className="px-4 py-2 rounded-md border border-slate-300 bg-white text-sm font-semibold disabled:opacity-50"
+            >
+              Keep Booking
+            </button>
+
+            <button
+              onClick={confirmCancellation}
+              disabled={cancelling}
+              className="px-4 py-2 rounded-md bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
+            >
+              {cancelling ? "Cancelling..." : "Confirm Cancellation"}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+  </div>
+);
+
+Keep your existing StatCard component and all booking logic unchanged.
+2. What about the other pages?
+You do not need to add dashboard headers or footers inside these pages:
+Page	Changes required
+HomePage.jsx	None
+EventPage.jsx	None
+EventDetails.jsx	None
+MyBookings.jsx	Remove duplicate header/footer as above
+3. Important: Authentication-based layout
+Your App.jsx already separates public and dashboard routes. However, currently it assigns layouts based on the route, not whether the user is logged in.
+
+To get your requested behaviour on all pages, update Layout.jsx to choose the header and footer based on the token.
+
+For that, please share your current Layout.jsx and DashboardLayout.jsx. I'll give you the exact complete code so that:
+- Logged out → normal Header + Footer.
+- Logged in → DashboardHeader + DashboardFooter.
+- Same behaviour across Home, Events, Event Details and My Bookings.
+- No duplicate headers or footers.
+
+in in all pages
+Got it. You want the same authentication-based header and footer on every page, not just MyBookings.
+
+That means:
+- Logged out: Public Header + Public Footer on Home, Events, Event Details, Login and Register.
+- Logged in: Dashboard Header + Dashboard Footer on all those pages, including My Bookings.
+- No page should contain its own duplicate Header or Footer.
+1. Replace App.jsx with this
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+import Layout from "./components/Layout";
+
+import Home from "./pages/user/Home/HomePage.jsx";
+import Event from "./pages/user/Explore_Events/EventPage.jsx";
+import EventDetails from "./pages/user/Explore_Events/EventDetails.jsx";
+import Register from "./pages/Register/Register.jsx";
+import Login from "./pages/Login/Login.jsx";
+import MyBookings from "./pages/user/My_Booking/MyBookings.jsx";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Navigate to="/home" replace />} />
+
+          <Route path="/home" element={<Home />} />
+
+          <Route path="/events" element={<Event />} />
+
+          <Route path="/events/:id" element={<EventDetails />} />
+
+          <Route path="/my-bookings" element={<MyBookings />} />
+
+          <Route path="/register" element={<Register />} />
+
+          <Route path="/login" element={<Login />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
+2. Replace Layout.jsx with this
+
+import { Outlet, useLocation } from "react-router-dom";
+
+import Header from "./Header";
+import Footer from "./Footer";
+
+import DashboardHeader from "./DashboardHeader";
+import DashboardFooter from "./DashboardFooter";
+
+function Layout() {
+  const location = useLocation();
+
+  const token =
+    localStorage.getItem("token") ||
+    localStorage.getItem("accessToken");
+
+  const isLoggedIn = Boolean(token);
+
+  return (
+    <div
+      className="min-h-screen flex flex-col"
+      data-route={location.pathname}
+    >
+      {isLoggedIn ? <DashboardHeader /> : <Header />}
+
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
+
+      {isLoggedIn ? <DashboardFooter /> : <Footer />}
+    </div>
+  );
+}
+
+export default Layout;
+
+3. Update MyBookings.jsx
+Remove its internal Header and Footer JSX. Keep the booking content, cancellation modal and API logic. The layout now supplies the header and footer automatically.
+4. Important: Login and Logout
+After successful login, save the token and navigate to the next page:
+localStorage.setItem("token", response.token);
+navigate("/home");
+Use the actual token property returned by your backend if it differs from response.token.
+
+On logout, clear the token and navigate to login:
+localStorage.removeItem("token");
+localStorage.removeItem("accessToken");
+localStorage.removeItem("refreshToken");
+localStorage.removeItem("user");
+
+navigate("/login");
+One important detail: This layout checks whether a token exists in localStorage. It doesn't verify whether the token has expired; your protected backend routes should continue validating it.
+
+You can now use one layout for every page. DashboardLayout.jsx is no longer needed in App.jsx if it only provides the dashboard header and footer.
+
+i want dahsboard header and dashboard footer in all pages when logged in
+Yes! That's exactly how we'll configure it. Every page will automatically switch to the Dashboard Header and Dashboard Footer whenever the user is logged in.
+
+For example:
+Page	Logged out	Logged in
+Home	Public Header + Footer	Dashboard Header + Footer
+Explore Events	Public Header + Footer	Dashboard Header + Footer
+Event Details	Public Header + Footer	Dashboard Header + Footer
+My Bookings	Public Header + Footer	Dashboard Header + Footer
+Login / Register	Public Header + Footer	Dashboard Header + Footer
+1. Layout.jsx — use this complete code
+
+import { Outlet, useLocation } from "react-router-dom";
+
+import Header from "./Header";
+import Footer from "./Footer";
+
+import DashboardHeader from "./DashboardHeader";
+import DashboardFooter from "./DashboardFooter";
+
+function Layout() {
+  const location = useLocation();
+
+  const token =
+    localStorage.getItem("token") ||
+    localStorage.getItem("accessToken");
+
+  const isLoggedIn = Boolean(token);
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {isLoggedIn ? <DashboardHeader /> : <Header />}
+
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
+
+      {isLoggedIn ? <DashboardFooter /> : <Footer />}
+    </div>
+  );
+}
+
+export default Layout;
+
+2. App.jsx — all pages must use the same Layout
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+import Layout from "./components/Layout";
+
+import Home from "./pages/user/Home/HomePage.jsx";
+import Event from "./pages/user/Explore_Events/EventPage.jsx";
+import EventDetails from "./pages/user/Explore_Events/EventDetails.jsx";
+import Register from "./pages/Register/Register.jsx";
+import Login from "./pages/Login/Login.jsx";
+import MyBookings from "./pages/user/My_Booking/MyBookings.jsx";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/events" element={<Event />} />
+          <Route path="/events/:id" element={<EventDetails />} />
+          <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
+3. Important
+Make sure:
+1. DashboardHeader.jsx and DashboardFooter.jsx exist in src/components/.
+2. Remove any separately rendered Header/Footer from individual pages, especially MyBookings.jsx.
+3. Remove the separate DashboardLayout route from App.jsx.
+4. Your login function saves the token before navigating:
+localStorage.setItem("token", response.token);
+navigate("/home");
+Now, after login, navigating between any of your pages will show the Dashboard Header and Dashboard Footer. After logout, the public Header and Footer will appear again.
+
+but now when loggout out then to showing dahsboard header and footer and in place of name showing user
+This is happening for two separate reasons:
+1. Dashboard Header still appears after logout: A token is probably still stored in localStorage.
+2. It displays "User" instead of the name: Your DashboardHeader.jsx may be reading the wrong user property from localStorage.
+Let's fix both.
+1. Update Layout.jsx
+Replace your existing code with this. It ignores invalid token values such as "undefined" and "null".
+
+import { Outlet, useLocation } from "react-router-dom";
+
+import Header from "./Header";
+import Footer from "./Footer";
+import DashboardHeader from "./DashboardHeader";
+import DashboardFooter from "./DashboardFooter";
+
+function Layout() {
+  const location = useLocation();
+
+  const storedToken =
+    localStorage.getItem("token") ||
+    localStorage.getItem("accessToken");
+
+  const isLoggedIn =
+    storedToken &&
+    storedToken !== "undefined" &&
+    storedToken !== "null" &&
+    storedToken.trim() !== "";
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {isLoggedIn ? <DashboardHeader /> : <Header />}
+
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
+
+      {isLoggedIn ? <DashboardFooter /> : <Footer />}
+    </div>
+  );
+}
+
+export default Layout;
+
+2. Fix logout in DashboardHeader.jsx
+Make sure your logout function removes all authentication-related localStorage values.
+
+const handleLogout = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
+  localStorage.removeItem("user");
+
+  navigate("/login", { replace: true });
+};
+
+3. Fix the username in DashboardHeader.jsx
+Use this code to read the logged-in user's information:
+
+const user = (() => {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "{}");
+  } catch {
+    return {};
+  }
+})();
+
+const username =
+  user.name ||
+  user.fullName ||
+  user.username ||
+  user.firstName ||
+  user.email ||
+  "User";
+
+Use {username} wherever you display the user's name.
+4. Check your login code
+After successful login, make sure you store the actual user object and token returned by your backend.
+
+For example, if your response structure is:
+{
+  success: true,
+  token: "...",
+  user: {
+    name: "Amanjyot Singh",
+    email: "example@gmail.com"
+  }
+}
+Then save it like this:
+localStorage.setItem("token", response.token);
+localStorage.setItem("user", JSON.stringify(response.user));
+
+navigate("/home");
+One thing I need to verify: Share your DashboardHeader.jsx and Login.jsx code, along with the login API response (hide the token/password). I'll adjust them to match your actual backend response so the correct name appears and logout switches to the public header immediately.
+
+<files>
+<file name="frontend\src\components\Layout.jsx">
+<![CDATA[
+
+import { Outlet, useLocation } from "react-router-dom";
+
+import Header from "./Header";
+import Footer from "./Footer";
+import DashboardHeader from "./DashboardHeader";
+import DashboardFooter from "./DashboardFooter";
+
+function Layout() {
+  const location = useLocation();
+
+  const storedToken =
+    localStorage.getItem("token") ||
+    localStorage.getItem("accessToken");
+
+  const isLoggedIn =
+    storedToken &&
+    storedToken !== "undefined" &&
+    storedToken !== "null" &&
+    storedToken.trim() !== "";
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {isLoggedIn ? <DashboardHeader /> : <Header />}
+
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
+
+      {isLoggedIn ? <DashboardFooter /> : <Footer />}
+    </div>
+  );
+}
+
+export default Layout;
+
+]]>
+</file>
+<file name="frontend\src\components\Header.jsx">
+<![CDATA[
+import { useState, useEffect } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Ticket, Menu, X } from "lucide-react";
+import "../styles/Layout.css";
+
+function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+
+  // Close mobile menu whenever the route changes
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  // Prevent background scrolling while the drawer is open
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  const navLinks = [
+    { name: "Home", path: "/home" },
+    { name: "Explore Events", path: "/events" },
+    { name: "My Bookings", path: "/my-bookings" },
+  ];
+
+  return (
+    <>
+      <header className="evently-header">
+        <div className="header-container">
+
+          {/* Logo */}
+          <Link to="/" className="header-logo">
+            <span className="logo-icon">
+              <Ticket size={22} strokeWidth={2.5} />
+            </span>
+            <span>Evently</span>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="desktop-nav">
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                end={link.path === "/"}
+                className={({ isActive }) =>
+                  nav-link ${isActive ? "active" : ""}
+                }
+              >
+                {link.name}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Desktop Auth Buttons */}
+          <div className="desktop-auth">
+            <Link to="/login" className="login-link">
+              Login
+            </Link>
+
+            <Link to="/register" className="register-button">
+              Register
+            </Link>
+          </div>
+
+          {/* Mobile Hamburger */}
+          <button
+            className="hamburger-button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={menuOpen}
+          >
+            <Menu size={24} />
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Overlay */}
+      <div
+        className={mobile-overlay ${menuOpen ? "show" : ""}}
+        onClick={() => setMenuOpen(false)}
+      />
+
+      {/* Mobile Drawer */}
+      <aside className={mobile-drawer ${menuOpen ? "open" : ""}}>
+
+        <div className="drawer-header">
+          <h2>Menu</h2>
+
+          <button
+            className="drawer-close"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Close navigation menu"
+          >
+            <X size={24} />
+          </button>
+        </div>
+
+        {/* Mobile Navigation */}
+        <nav className="mobile-nav">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              end={link.path === "/"}
+              className={({ isActive }) =>
+                mobile-nav-link ${isActive ? "active" : ""}
+              }
+              onClick={() => setMenuOpen(false)}
+            >
+              {link.name}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Mobile Authentication */}
+        <div className="mobile-auth">
+          <Link
+            to="/login"
+            className="mobile-login-button"
+            onClick={() => setMenuOpen(false)}
+          >
+            Login
+          </Link>
+
+          <Link
+            to="/register"
+            className="mobile-register-button"
+            onClick={() => setMenuOpen(false)}
+          >
+            Register
+          </Link>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export default Header;
+]]>
+</file>
+<file name="frontend\src\components\DashboardFooter.jsx">
+<![CDATA[
+
+import { Link } from "react-router-dom";
+
+function DashboardFooter() {
+  return (
+    <footer className="bg-[#171C2F] text-indigo-200 px-5 py-7 mt-auto">
+      <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4 text-sm">
+        <Link to="/home" className="font-semibold text-white">
+          🎟 Evently — Event Ticket Booking System
+        </Link>
+
+        <div className="flex gap-5">
+          <Link to="/events" className="hover:text-white">
+            Explore Events
+          </Link>
+
+          <Link to="/my-bookings" className="hover:text-white">
+            My Bookings
+          </Link>
+        </div>
+
+        <span>© {new Date().getFullYear()} Evently</span>
+      </div>
+    </footer>
+  );
+}
+
+export default DashboardFooter;
+
+]]>
+</file>
+<file name="frontend\src\components\DashboardHeader.jsx">
+<![CDATA[
+
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+
+function DashboardHeader() {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [profileOpen, setProfileOpen] = useState(false);
+
+    const navigate = useNavigate();
+    const token = localStorage.getItem("token");
+
+    let user = {};
+    try {
+        user = JSON.parse(localStorage.getItem("user") || "{}");
+    } catch {
+        user = {};
+    }
+
+    const username =
+        user.name || user.fullName || user.username || "User";
+
+
+    const handleLogout = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
+
+        navigate("/login", { replace: true });
+    };
+
+
+    const navLinks = [
+        { name: "Home", path: "/home" },
+        { name: "Explore Events", path: "/events" },
+        { name: "My Bookings", path: "/my-bookings" },
+    ];
+
+    return (
+        <header className="sticky top-0 z-30 bg-[#171C2F] text-white border-b border-[#252C42]">
+            <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
+
+                {/* Logo */}
+                <Link to="/home" className="flex items-center gap-2">
+                    <span className="w-9 h-9 rounded bg-orange-500 flex items-center justify-center text-xl">
+                        🎟
+                    </span>
+                    <span className="font-bold text-xl">Evently</span>
+                </Link>
+
+                {/* Desktop Navigation */}
+                <nav className="hidden md:flex items-center gap-8 text-sm">
+                    {navLinks.map((link) => (
+                        <NavLink
+                            key={link.path}
+                            to={link.path}
+                            className={({ isActive }) =>
+                                `py-5 ${isActive
+                                    ? "border-b-2 border-orange-500 text-white"
+                                    : "text-indigo-200 hover:text-white"
+                                }`
+                            }
+                        >
+                            {link.name}
+                        </NavLink>
+                    ))}
+                </nav>
+
+                {/* Profile Dropdown */}
+                <div className="hidden md:block relative">
+                    <button
+                        onClick={() => setProfileOpen(!profileOpen)}
+                        className="flex items-center gap-2 bg-[#252C42] rounded-full px-3 py-1.5 hover:bg-[#343D58]"
+                    >
+                        <span className="w-7 h-7 rounded-full bg-orange-500 flex items-center justify-center font-semibold">
+                            {username.charAt(0).toUpperCase()}
+                        </span>
+                        <span className="text-sm">{username}</span>
+                        <span className="text-xs">{profileOpen ? "▲" : "▼"}</span>
+                    </button>
+
+                    {profileOpen && (
+                        <div className="absolute right-0 top-12 w-52 bg-white text-slate-800 rounded-lg shadow-xl overflow-hidden">
+                            <div className="px-4 py-3 border-b">
+                                <p className="font-semibold text-sm">{username}</p>
+                                <p className="text-xs text-slate-500 truncate">
+                                    {user.email}
+                                </p>
+                            </div>
+
+                            <button
+                                onClick={handleLogout}
+                                className="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50"
+                            >
+                                ↪ Logout
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {/* Mobile Menu Button */}
+                <button
+                    onClick={() => setMenuOpen(!menuOpen)}
+                    className="md:hidden bg-[#252C42] px-3 py-2 rounded"
+                    aria-label="Toggle navigation menu"
+                >
+                    ☰
+                </button>
+            </div>
+
+            {/* Mobile Navigation */}
+            {menuOpen && (
+                <nav className="md:hidden bg-[#171C2F] px-5 py-4 flex flex-col gap-4 border-t border-gray-700">
+                    {navLinks.map((link) => (
+                        <NavLink
+                      
+I found the issue. Your project currently has two separate layouts, and your App.jsx is still using both:
+1. Layout.jsx decides whether to show the public or dashboard header/footer.
+2. DashboardLayout.jsx always shows the dashboard header/footer.
+3. Your /my-bookings page is inside DashboardLayout, while all other pages are inside Layout.
+Also, your logout function removes the token, but React doesn't automatically know that localStorage changed. That's why the header can remain visible until another render.
+
+Let's fix this properly.
+1. Replace App.jsx
+Use only one layout for all pages.
+
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+import Layout from "./components/Layout";
+
+import Home from "./pages/user/Home/HomePage.jsx";
+import Event from "./pages/user/Explore_Events/EventPage.jsx";
+import EventDetails from "./pages/user/Explore_Events/EventDetails.jsx";
+import Register from "./pages/Register/Register.jsx";
+import Login from "./pages/Login/Login.jsx";
+import MyBookings from "./pages/user/My_Booking/MyBookings.jsx";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/events" element={<Event />} />
+          <Route path="/events/:id" element={<EventDetails />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/my-bookings" element={<MyBookings />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
+Important: Remove the DashboardLayout import and its route. You no longer need to use it.
+2. Replace Layout.jsx
+We'll use React state to update the header immediately after login or logout.
+
+import { useState, useEffect } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+
+import Header from "./Header";
+import Footer from "./Footer";
+import DashboardHeader from "./DashboardHeader";
+import DashboardFooter from "./DashboardFooter";
+
+function Layout() {
+  const location = useLocation();
+
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken");
+
+    return Boolean(
+      token &&
+      token !== "undefined" &&
+      token !== "null"
+    );
+  });
+
+  useEffect(() => {
+    const checkAuth = () => {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("accessToken");
+
+      setIsLoggedIn(
+        Boolean(
+          token &&
+          token !== "undefined" &&
+          token !== "null"
+        )
+      );
+    };
+
+    checkAuth();
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleAuthChange = () => {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("accessToken");
+
+      setIsLoggedIn(
+        Boolean(
+          token &&
+          token !== "undefined" &&
+          token !== "null"
+        )
+      );
+    };
+
+    window.addEventListener("authChange", handleAuthChange);
+
+    return () => {
+      window.removeEventListener("authChange", handleAuthChange);
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {isLoggedIn ? <DashboardHeader /> : <Header />}
+
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
+
+      {isLoggedIn ? <DashboardFooter /> : <Footer />}
+    </div>
+  );
+}
+
+export default Layout;
+
+3. Update DashboardHeader.jsx
+Your current logout function removes localStorage values, but doesn't notify Layout.jsx.
+
+Replace your handleLogout function with:
+
+const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("user");
+
+    window.dispatchEvent(new Event("authChange"));
+
+    navigate("/login", { replace: true });
+};
+
+Also, your current username fallback is "User" because the stored user object may not have a name property.
+
+Replace:
+const username =
+    user.name || user.fullName || user.username || "User";
+With:
+const username =
+    user.name ||
+    user.fullName ||
+    user.username ||
+    user.firstName ||
+    user.email ||
+    "User";
+4. Update your Login page
+After successfully logging in, you must notify the layout that authentication has changed.
+
+After storing the token and user, add:
+window.dispatchEvent(new Event("authChange"));
+For example:
+localStorage.setItem("token", response.token);
+localStorage.setItem("user", JSON.stringify(response.user));
+
+window.dispatchEvent(new Event("authChange"));
+
+navigate("/home");
+Use the actual property names from your backend login response.
+5. What happens after these changes?
+Logged in
+Dashboard Header + Dashboard Footer
+
+Home, Events, Event Details, My Bookings, Login and Register.
+Logged out
+Public Header + Public Footer
+
+All pages automatically switch to the public layout.
+One more thing: You can keep DashboardLayout.jsx in your components folder, but don't use it in App.jsx anymore.
+
+If the username still displays as User, share your Login.jsx and the backend login response (without the token or password). The stored user structure is what we need to check next.
+
+in this layout simple is show
+
+import { Outlet } from "react-router-dom";
+import Header from "./Header";
+import Footer from "./Footer";
+
+function Layout() {
+  return (
+    <div className="app-layout">
+      <Header />
+
+      <main className="main-content">
+        <Outlet />
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
+
+export default Layout;
+
+thIs wHen lOgOUT
+
+
+import { useState, useEffect } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+
+import Header from "./Header";
+import Footer from "./Footer";
+import DashboardHeader from "./DashboardHeader";
+import DashboardFooter from "./DashboardFooter";
+
+function Layout() {
+  const location = useLocation();
+
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken");
+
+    return Boolean(
+      token &&
+      token !== "undefined" &&
+      token !== "null"
+    );
+  });
+
+  useEffect(() => {
+    const checkAuth = () => {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("accessToken");
+
+      setIsLoggedIn(
+        Boolean(
+          token &&
+          token !== "undefined" &&
+          token !== "null"
+        )
+      );
+    };
+
+    checkAuth();
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleAuthChange = () => {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("accessToken");
+
+      setIsLoggedIn(
+        Boolean(
+          token &&
+          token !== "undefined" &&
+          token !== "null"
+        )
+      );
+    };
+
+    window.addEventListener("authChange", handleAuthChange);
+
+    return () => {
+      window.removeEventListener("authChange", handleAuthChange);
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {isLoggedIn ? <DashboardHeader /> : <Header />}
+
+      <main className="flex-1 flex flex-col">
+        <Outlet />
+      </main>
+
+      {isLoggedIn ? <DashboardFooter /> : <Footer />}
+    </div>
+  );
+}
+
+export default Layout;
+
+and show this when loggedin
+Understood. You want to keep your simple Layout when logged out, and show the Dashboard Header + Dashboard Footer when logged in.
+
+You can achieve both behaviours in the same Layout.jsx. Replace your current file with this:
+src/components/Layout.jsx
+
+import { useState, useEffect } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+
+import Header from "./Header";
+import Footer from "./Footer";
+
+import DashboardHeader from "./DashboardHeader";
+import DashboardFooter from "./DashboardFooter";
+
+function Layout() {
+  const location = useLocation();
+
+  const checkAuth = () => {
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken");
+
+    return Boolean(
+      token &&
+      token !== "undefined" &&
+      token !== "null" &&
+      token.trim() !== ""
+    );
+  };
+
+  const [isLoggedIn, setIsLoggedIn] = useState(checkAuth);
+
+  useEffect(() => {
+    setIsLoggedIn(checkAuth());
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleAuthChange = () => {
+      setIsLoggedIn(checkAuth());
+    };
+
+    window.addEventListener("authChange", handleAuthChange);
+
+    return () => {
+      window.removeEventListener("authChange", handleAuthChange);
+    };
+  }, []);
+
+  return (
+    <div className="app-layout min-h-screen flex flex-col">
+
+      {isLoggedIn ? (
+        <DashboardHeader />
+      ) : (
+        <Header />
+      )}
+
+      <main className="main-content flex-1">
+        <Outlet />
+      </main>
+
+      {isLoggedIn ? (
+        <DashboardFooter />
+      ) : (
+        <Footer />
+      )}
+
+    </div>
+  );
+}
+
+export default Layout;
+
+App.jsx
+Make sure all pages use this one Layout, including My Bookings.
+<Route element={<Layout />}>
+  <Route path="/" element={<Navigate to="/home" replace />} />
+  <Route path="/home" element={<Home />} />
+  <Route path="/events" element={<Event />} />
+  <Route path="/events/:id" element={<EventDetails />} />
+  <Route path="/register" element={<Register />} />
+  <Route path="/login" element={<Login />} />
+  <Route path="/my-bookings" element={<MyBookings />} />
+</Route>
+Remove the separate DashboardLayout route.
+Login and Logout events
+After successful login:
+localStorage.setItem("token", response.token);
+localStorage.setItem("user", JSON.stringify(response.user));
+
+window.dispatchEvent(new Event("authChange"));
+
+navigate("/home");
+After logout in DashboardHeader.jsx:
+const handleLogout = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
+  localStorage.removeItem("user");
+
+  window.dispatchEvent(new Event("authChange"));
+
+  navigate("/login", { replace: true });
+};
+Now the result is:
+- Logged out → your original simple Header and Footer.
+- Logged in → DashboardHeader and DashboardFooter.
+- Login/logout → header and footer switch immediately.
+- All pages → use the same conditional layout.
+
+give prompt to paste in stitch for admin side of event ticket booking system
+Here is a detailed prompt you can directly paste into Google Stitch to generate the Admin Panel UI for your Event Ticket Booking System (Evently).
+Design a modern, professional, responsive Admin Dashboard UI for an Event Ticket Booking System named "Evently".
+1. Design Theme
+- Product name: Evently
+- Industry: Event Ticket Booking Platform
+- Design style: Modern SaaS dashboard, clean, minimal, premium and professional.
+- Primary color: Dark Navy #171C2F
+- Secondary color: Orange #EA6A12
+- Accent color: #B93A0B
+- Background: Light gray #F8FAFC
+- Cards: White with subtle shadows and rounded corners.
+- Typography: Inter or a similar clean sans-serif font.
+- Use Lucide-style icons.
+- Ensure a consistent design system across all admin pages.
+2. Admin Dashboard Layout
+Create a responsive admin dashboard with:
+
+Sidebar (left side)
+- Evently logo with ticket icon.
+- Dashboard
+- Manage Events
+- Manage Bookings
+- Manage Users
+- Reports & Analytics
+- Logout
+- Highlight the active navigation item using orange.
+Top Navigation Bar
+- Page title and breadcrumb.
+- Search bar for searching events, bookings, and users.
+- Notification bell with notification indicator.
+- Admin profile avatar with dropdown.
+- Responsive hamburger menu for mobile.
+3. Admin Dashboard Overview
+Create an informative dashboard with:
+
+Statistics Cards
+- Total Events
+- Total Bookings
+- Total Revenue
+- Total Registered Users
+Each card should contain:
+- Relevant icon.
+- Large statistic value.
+- Percentage change compared to the previous period.
+- Small trend indicator.
+Charts
+- Revenue Overview: Monthly revenue line chart.
+- Booking Analytics: Bar chart showing monthly bookings.
+- Event Categories: Donut chart showing Concerts, Conferences, Sports, and Theatre.
+Recent Bookings Table
+Columns:
+- Booking ID
+- Customer Name
+- Event Name
+- Tickets
+- Total Amount
+- Booking Date
+- Booking Status
+- Actions
+Use colored status badges:
+- Confirmed: Green
+- Pending: Yellow
+- Cancelled: Red
+Upcoming Events Section
+Display upcoming events with:
+- Event image
+- Event name
+- Date
+- Venue
+- Ticket price
+- Available seats
+- View Details action
+4. Manage Events Page
+Design a complete event management page.
+
+Include:
+- Page heading: Manage Events.
+- Add New Event button.
+- Search events.
+- Category filter.
+- Date filter.
+- Events table with:
+  - Event Code
+  - Event Name
+  - Category
+  - Venue
+  - Event Date
+  - Ticket Price
+  - Available Seats
+  - Actions (View, Edit, Delete).
+Create a separate Add/Edit Event form with:
+- Event Code
+- Event Name
+- Venue
+- Category dropdown (Concert, Conference, Sports, Theatre)
+- Event Date
+- Ticket Price
+- Available Seats
+- Event Image
+- Save Event and Cancel buttons.
+5. Manage Bookings Page
+Design a booking management interface.
+
+Include:
+- Total bookings statistics.
+- Search by Booking ID or customer name.
+- Filter by booking status.
+- Filter by event.
+- Booking table with:
+  - Booking ID
+  - Customer
+  - Event
+  - Number of Tickets
+  - Total Price
+  - Booking Date
+  - Status
+  - Actions.
+Provide a booking details view with customer information, event information, ticket quantity, total amount, and booking status.
+6. Manage Users Page
+Design a user management page with:
+- Total registered users.
+- Search users.
+- User table with:
+  - User ID
+  - Name
+  - Email
+  - Registration Date
+  - Total Bookings
+  - Actions.
+- User details view.
+- User account status indicator.
+7. Reports & Analytics Page
+Create an analytics dashboard with:
+- Total Revenue.
+- Total Bookings.
+- Most Popular Events.
+- Most Popular Categories.
+- Monthly and yearly filters.
+- Revenue line chart.
+- Booking comparison bar chart.
+- Event category distribution donut chart.
+8. Responsive Design
+- Desktop: Fixed sidebar with spacious content area.
+- Tablet: Collapsible sidebar.
+- Mobile: Hamburger menu and mobile-friendly tables/cards.
+- Maintain consistent spacing and typography.
+- Ensure all pages are visually consistent.
+9. Important UI Requirements
+- Generate separate screens for Dashboard, Manage Events, Add/Edit Event, Manage Bookings, Booking Details, Manage Users, User Details, and Reports & Analytics.
+- Use realistic sample data instead of lorem ipsum.
+- Include empty states, loading states, and confirmation dialogs where appropriate.
+- Use consistent button styles, form fields, tables, badges, and modals.
+- Keep the interface clean and avoid unnecessary visual clutter.
+- Make the admin interface look like a real production-ready event ticket booking management system.
+Important: This is an ADMIN PANEL, not a customer-facing event booking website. Focus on event management, booking management, user management, revenue monitoring, and analytics.
+Recommended admin panel screens
+1. Dashboard
+2. Manage Events
+3. Manage Bookings
+4. Manage Users
+My recommendation: Generate the Dashboard first in Stitch, then ask it to create the remaining screens using the same design system. This will help maintain consistency when you implement the UI in React + Tailwind CSS.
+
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { getEventById } from "../../../services/eventService";
+
+function EventDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  const [event, setEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [quantity, setQuantity] = useState(1);
+
+  useEffect(() => {
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", {
+        replace: true,
+        state: { from: /events/${id} },
+      });
+      return;
+    }
+
+    const fetchEvent = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await getEventById(id);
+        setEvent(response.data);
+      } catch (err) {
+        console.error("Event Details Error:", err.response?.data || err);
+        setError(
+          err.response?.data?.message ||
+          "Unable to load event details."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvent();
+  }, [id, navigate]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center text-gray-500">
+        Loading event details...
+      </div>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
+        <p className="text-red-600">
+          {error || "Event not found."}
+        </p>
+        <button
+          onClick={() => navigate("/events")}
+          className="rounded-lg bg-orange-500 px-5 py-2 text-white"
+        >
+          Back to Events
+        </button>
+      </div>
+    );
+  }
+
+  const isSoldOut = event.availableSeats <= 0;
+  const isStarted = new Date(event.date) < new Date();
+  const canBook = !isSoldOut && !isStarted;
+
+  const totalPrice = quantity * event.ticketPrice;
+
+  const formatDate = (date) =>
+    new Date(date).toLocaleString("en-IN", {
+      weekday: "short",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+  const handleBooking = () => {
+    // Booking API integration can be added here.
+    // The backend booking endpoint is POST /api/booking.
+    navigate("/my-bookings");
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#1E293B]">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+        {/* Back button */}
+        <button
+          onClick={() => navigate("/events")}
+          className="mb-6 flex items-center gap-2 text-sm font-semibold text-gray-500 transition hover:text-orange-600"
+        >
+          ← Back to Events
+        </button>
+
+        {/* Event Banner */}
+        <div className="mb-8 flex h-52 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#171C2F] to-[#38476B] sm:h-72 lg:h-96">
+          {event.imageUrl || event.image ? (
+            <img
+              src={event.imageUrl || event.image}
+              alt={event.name}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="text-center text-white">
+              <span className="text-6xl">🎟️</span>
+              <p className="mt-3 text-xl font-bold">{event.name}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+
+          {/* Event Information */}
+          <div className="flex flex-col gap-6 lg:col-span-8">
+
+            <div>
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold capitalize text-indigo-800">
+                  {event.category}
+                </span>
+
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    isSoldOut
+                      ? "bg-red-100 text-red-700"
+                      : isStarted
+                      ? "bg-amber-100 text-amber-700"
+                      : "bg-green-100 text-green-700"
+                  }`}
+                >
+                  {isSoldOut
+                    ? "Sold Out"
+                    : isStarted
+                    ? "Event Started"
+                    : "Available"}
+                </span>
+
+                {event.eventCode && (
+                  <span className="ml-auto font-mono text-xs text-gray-500">
+                    {event.eventCode}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-3xl font-bold text-[#171C2F] sm:text-4xl">
+                {event.name}
+              </h1>
+            </div>
+
+            {/* Event Metadata */}
+            <div className="grid grid-cols-1 gap-5 rounded-xl border border-gray-200 bg-white p-5 md:grid-cols-3">
+              <div>
+                <p className="mb-2 text-sm text-gray-500">📅 Date & Time</p>
+                <p className="font-semibold">{formatDate(event.date)}</p>
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm text-gray-500">📍 Venue</p>
+                <p className="font-semibold">{event.venue}</p>
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm text-gray-500">🎫 Available Seats</p>
+                <p className={font-semibold ${isSoldOut ? "text-red-600" : "text-green-600"}}>
+                  {event.availableSeats} seats left
+                </p>
+              </div>
+            </div>
+
+            {/* About Event */}
+            <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
+              <h2 className="mb-4 text-xl font-bold text-[#171C2F]">
+                About This Event
+              </h2>
+
+              <p className="leading-7 text-gray-600">
+                {event.description ||
+                  Join us for ${event.name} at ${event.venue}. Don't miss this opportunity to be part of an amazing experience.}
+              </p>
+            </section>
+          </div>
+
+          {/* Booking Panel */}
+          <aside className="lg:sticky lg:top-24 lg:col-span-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-md sm:p-6">
+
+              <div className="flex items-center justify-between border-b border-gray-200 pb-5">
+                <div>
+                  <p className="text-sm text-gray-500">Ticket Price</p>
+                  <p className="text-3xl font-bold text-[#171C2F]">
+                    ₹{event.ticketPrice}
+                  </p>
+                  <p className="text-xs text-gray-500">per ticket</p>
+                </div>
+
+                <span className="text-sm font-semibold text-green-600">
+                  {event.availableSeats} available
+                </span>
+              </div>
+
+              {/* Quantity */}
+              <div className="flex items-center justify-between py-6">
+                <div>
+                  <p className="font-semibold">Quantity</p>
+                  <p className="text-xs text-gray-500">
+                    Maximum 8 tickets per booking
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <button
+                    disabled={!canBook || quantity <= 1}
+                    onClick={() => setQuantity((q) => q - 1)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border disabled:opacity-40"
+                  >
+                    −
+                  </button>
+
+                  <span className="w-6 text-center font-bold">
+                    {quantity}
+                  </span>
+
+                  <button
+                    disabled={!canBook || quantity >= Math.min(8, event.availableSeats)}
+                    onClick={() => setQuantity((q) => q + 1)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Total */}
+              <div className="rounded-lg bg-gray-50 p-4">
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>{quantity} × ₹{event.ticketPrice}</span>
+                  <span>₹{totalPrice.toLocaleString("en-IN")}</span>
+                </div>
+
+                <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 font-bold">
+                  <span>Total Price</span>
+                  <span className="text-xl text-orange-600">
+                    ₹{totalPrice.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                disabled={!canBook}
+                onClick={handleBooking}
+                className="mt-6 w-full rounded-lg bg-orange-500 px-5 py-3.5 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-gray-300"
+              >
+                {isSoldOut
+                  ? "Sold Out"
+                  : isStarted
+                  ? "Event Started"
+                  : "Book Tickets"}
+              </button>
+
+              {!canBook && (
+                <p className="mt-3 text-center text-sm text-red-600">
+                  Ticket booking is closed for this event.
+                </p>
+              )}
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default EventDetails;
+
+
+integrate
+Your Event Details page is already fetching event information. Now we'll integrate the actual booking API so that clicking Book Tickets creates a booking in MongoDB instead of simply navigating to My Bookings.
+
+We'll use your existing backend endpoint:
+POST /api/booking
+Request body:
+{
+  "eventId": "EVENT_ID",
+  "tickets": 2
+}
+And your existing createBooking() service.
+Updated EventDetails.jsx
+Replace your existing file with this complete code.
+
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+
+import { getEventById } from "../../../services/eventService";
+import { createBooking } from "../../../services/bookingService";
+
+function EventDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  const [event, setEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [bookingLoading, setBookingLoading] = useState(false);
+
+  const [error, setError] = useState("");
+  const [bookingError, setBookingError] = useState("");
+
+  const [quantity, setQuantity] = useState(1);
+
+  // Fetch Event Details
+  useEffect(() => {
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", {
+        replace: true,
+        state: { from: `/events/${id}` },
+      });
+      return;
+    }
+
+    const fetchEvent = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await getEventById(id);
+
+        setEvent(response.data);
+      } catch (err) {
+        console.error(
+          "Event Details Error:",
+          err.response?.data || err
+        );
+
+        setError(
+          err.response?.data?.message ||
+          "Unable to load event details."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvent();
+  }, [id, navigate]);
+
+  // Loading State
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center text-gray-500">
+        Loading event details...
+      </div>
+    );
+  }
+
+  // Error State
+  if (error || !event) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
+        <p className="text-red-600">
+          {error || "Event not found."}
+        </p>
+
+        <button
+          onClick={() => navigate("/events")}
+          className="rounded-lg bg-orange-500 px-5 py-2 text-white"
+        >
+          Back to Events
+        </button>
+      </div>
+    );
+  }
+
+  const isSoldOut = event.availableSeats <= 0;
+  const isStarted = new Date(event.date) < new Date();
+
+  const canBook = !isSoldOut && !isStarted;
+
+  const totalPrice = quantity * event.ticketPrice;
+
+  const maxTickets = Math.min(8, event.availableSeats);
+
+  // Format Date
+  const formatDate = (date) =>
+    new Date(date).toLocaleString("en-IN", {
+      weekday: "short",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+  // Create Booking
+  const handleBooking = async () => {
+    if (!canBook || bookingLoading) return;
+
+    if (quantity > event.availableSeats) {
+      setBookingError("Not enough tickets are available.");
+      return;
+    }
+
+    try {
+      setBookingLoading(true);
+      setBookingError("");
+
+      const bookingData = {
+        eventId: event._id || id,
+        tickets: quantity,
+      };
+
+      const response = await createBooking(bookingData);
+
+      console.log("Booking Created:", response);
+
+      // Navigate after successful booking
+      navigate("/my-bookings", {
+        state: {
+          bookingSuccess: true,
+          message: response.message || "Your booking was successful!",
+        },
+      });
+
+    } catch (err) {
+      console.error(
+        "Booking Error:",
+        err.response?.data || err
+      );
+
+      setBookingError(
+        err.response?.data?.message ||
+        "Unable to complete your booking. Please try again."
+      );
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#1E293B]">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+        {/* Back Button */}
+        <button
+          onClick={() => navigate("/events")}
+          className="mb-6 flex items-center gap-2 text-sm font-semibold text-gray-500 transition hover:text-orange-600"
+        >
+          ← Back to Events
+        </button>
+
+        {/* Event Banner */}
+        <div className="mb-8 flex h-52 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#171C2F] to-[#38476B] sm:h-72 lg:h-96">
+          {event.imageUrl || event.image ? (
+            <img
+              src={event.imageUrl || event.image}
+              alt={event.name}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="text-center text-white">
+              <span className="text-6xl">🎟️</span>
+              <p className="mt-3 text-xl font-bold">
+                {event.name}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+
+          {/* Event Information */}
+          <div className="flex flex-col gap-6 lg:col-span-8">
+
+            <div>
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+
+                <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold capitalize text-indigo-800">
+                  {event.category}
+                </span>
+
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    isSoldOut
+                      ? "bg-red-100 text-red-700"
+                      : isStarted
+                      ? "bg-amber-100 text-amber-700"
+                      : "bg-green-100 text-green-700"
+                  }`}
+                >
+                  {isSoldOut
+                    ? "Sold Out"
+                    : isStarted
+                    ? "Event Started"
+                    : "Available"}
+                </span>
+
+                {event.eventCode && (
+                  <span className="ml-auto font-mono text-xs text-gray-500">
+                    {event.eventCode}
+                  </span>
+                )}
+
+              </div>
+
+              <h1 className="text-3xl font-bold text-[#171C2F] sm:text-4xl">
+                {event.name}
+              </h1>
+            </div>
+
+            {/* Event Metadata */}
+            <div className="grid grid-cols-1 gap-5 rounded-xl border border-gray-200 bg-white p-5 md:grid-cols-3">
+
+              <div>
+                <p className="mb-2 text-sm text-gray-500">
+                  📅 Date & Time
+                </p>
+                <p className="font-semibold">
+                  {formatDate(event.date)}
+                </p>
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm text-gray-500">
+                  📍 Venue
+                </p>
+                <p className="font-semibold">
+                  {event.venue}
+                </p>
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm text-gray-500">
+                  🎫 Available Seats
+                </p>
+                <p
+                  className={`font-semibold ${
+                    isSoldOut ? "text-red-600" : "text-green-600"
+                  }`}
+                >
+                  {event.availableSeats} seats left
+                </p>
+              </div>
+
+            </div>
+
+            {/* About Event */}
+            <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
+              <h2 className="mb-4 text-xl font-bold text-[#171C2F]">
+                About This Event
+              </h2>
+
+              <p className="leading-7 text-gray-600">
+                {event.description ||
+                  `Join us for ${event.name} at ${event.venue}. Don't miss this opportunity to be part of an amazing experience.`}
+              </p>
+            </section>
+
+          </div>
+
+          {/* Booking Panel */}
+          <aside className="lg:sticky lg:top-24 lg:col-span-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-md sm:p-6">
+
+              {/* Ticket Price */}
+              <div className="flex items-center justify-between border-b border-gray-200 pb-5">
+                <div>
+                  <p className="text-sm text-gray-500">
+                    Ticket Price
+                  </p>
+
+                  <p className="text-3xl font-bold text-[#171C2F]">
+                    ₹{event.ticketPrice}
+                  </p>
+
+                  <p className="text-xs text-gray-500">
+                    per ticket
+                  </p>
+                </div>
+
+                <span className="text-sm font-semibold text-green-600">
+                  {event.availableSeats} available
+                </span>
+              </div>
+
+              {/* Quantity */}
+              <div className="flex items-center justify-between py-6">
+                <div>
+                  <p className="font-semibold">Quantity</p>
+
+                  <p className="text-xs text-gray-500">
+                    Maximum 8 tickets per booking
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+
+                  <button
+                    disabled={!canBook || quantity <= 1 || bookingLoading}
+                    onClick={() => {
+                      setQuantity((q) => q - 1);
+                      setBookingError("");
+                    }}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border disabled:opacity-40"
+                  >
+                    −
+                  </button>
+
+                  <span className="w-6 text-center font-bold">
+                    {quantity}
+                  </span>
+
+                  <button
+                    disabled={
+                      !canBook ||
+                      quantity >= maxTickets ||
+                      bookingLoading
+                    }
+                    onClick={() => {
+                      setQuantity((q) => q + 1);
+                      setBookingError("");
+                    }}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border disabled:opacity-40"
+                  >
+                    +
+                  </button>
+
+                </div>
+              </div>
+
+              {/* Total Price */}
+              <div className="rounded-lg bg-gray-50 p-4">
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>
+                    {quantity} × ₹{event.ticketPrice}
+                  </span>
+
+                  <span>
+                    ₹{totalPrice.toLocaleString("en-IN")}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 font-bold">
+                  <span>Total Price</span>
+
+                  <span className="text-xl text-orange-600">
+                    ₹{totalPrice.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </div>
+
+              {/* Booking Error */}
+              {bookingError && (
+                <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                  {bookingError}
+                </div>
+              )}
+
+              {/* Book Tickets */}
+              <button
+                disabled={!canBook || bookingLoading}
+                onClick={handleBooking}
+                className="mt-6 w-full rounded-lg bg-orange-500 px-5 py-3.5 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-gray-300"
+              >
+                {isSoldOut
+                  ? "Sold Out"
+                  : isStarted
+                  ? "Event Started"
+                  : bookingLoading
+                  ? "Processing Booking..."
+                  : "Book Tickets"}
+              </button>
+
+              {!canBook && (
+                <p className="mt-3 text-center text-sm text-red-600">
+                  Ticket booking is closed for this event.
+                </p>
+              )}
+
+              <p className="mt-4 text-center text-xs text-gray-400">
+                Your booking will be saved to your account.
+              </p>
+
+            </div>
+          </aside>
+
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default EventDetails;
+
+2. Check your bookingService.js
+Make sure it contains this function:
+
+import api from "./api";
+
+export const createBooking = async (bookingData) => {
+  const response = await api.post("/booking", bookingData);
+  return response.data;
+};
+
+export const getMyBookings = async () => {
+  const response = await api.get("/booking/my-bookings");
+  return response.data;
+};
+
+export const cancelBooking = async (bookingId) => {
+  const response = await api.patch(
+    `/booking/${bookingId}/cancel`
+  );
+
+  return response.data;
+};
+
+3. Expected booking flow
+1. Open an event details page.
+2. Select the number of tickets.
+3. Click Book Tickets.
+4. Frontend sends eventId and tickets to the backend.
+5. Backend creates the booking and updates available seats.
+6. On success, user navigates to My Bookings.
+Important backend check: Your booking controller must verify available seats and calculate the total price on the server. Never trust the frontend's calculated totalPrice or available-seat check.
+4. Test it
+1. Log in.
+2. Open an upcoming event.
+3. Select 2 tickets.
+4. Click Book Tickets.
+5. Check the Network tab for POST /api/booking.
+6. Verify that the booking appears in My Bookings and available seats decrease.
+If you share your current booking.controller.js, I can verify that the backend's booking creation logic matches this frontend integration.

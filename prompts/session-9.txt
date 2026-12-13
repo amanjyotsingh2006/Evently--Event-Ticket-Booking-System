@@ -1,0 +1,1755 @@
+Your eventService.js code is correct. It already exports all four functions required by EventManagement.jsx.
+1. Correct the import in `EventManagement.jsx`
+Your file is located at:
+
+src/pages/admin/Manage_Event/EventManagement.jsx
+
+Your service is located at:
+
+src/services/eventService.js
+
+Use this import:
+import {
+  getAllEvents,
+  addEvent,
+  updateEvent,
+  deleteEvent,
+} from "../../../services/eventService.js";
+2. Your `eventService.js` should remain as it is
+All four functions are correctly implemented:
+Function
+API request
+getAllEvents()
+GET /event/
+addEvent(data)
+POST /event/
+updateEvent(id, data)
+PUT /event/:id
+deleteEvent(id)
+DELETE /event/:id
+3. Check these two things
+- Filename must be exactly eventService.js, not eventService. or EventService.js.
+- The file must be inside src/services/.
+No changes are needed in your service code. Save both files and Vite should reload automatically.
+
+Cannot destructure property 'token' of 'response.data' as it is undefined.
+This error means your login code is trying to extract token from response.data, but response.data is undefined.
+
+The issue is most likely related to how your loginUser() service returns the API response or what your backend sends back.
+1. Check your authService.js
+Please verify that your login function looks like this:
+import api from "./api.js";
+
+export const loginUser = (userData) => {
+    return api.post("/auth/login", userData);
+};
+Keep your actual login endpoint if it is different.
+2. Check your Login.jsx
+You probably have something similar to:
+const response = await loginUser(formData);
+const { token, user } = response.data;
+Temporarily replace it with:
+const response = await loginUser(formData);
+
+console.log("Full login response:", response);
+console.log("Response data:", response?.data);
+
+const { token, user } = response.data;
+This will help identify what the backend is actually returning.
+3. Check your backend login controller
+Your backend should return a response in a consistent format, for example:
+return res.status(200).json({
+    success: true,
+    message: "Login successful",
+    token,
+    user,
+});
+If your backend returns:
+{
+    success: true,
+    data: {
+        token: "...",
+        user: {}
+    }
+}
+Then your frontend must instead use:
+const { token, user } = response.data.data;
+4. Share these three files
+To fix this accurately without changing working code, send me:
+1. authService.js
+2. Your backend login controller function
+3. Your current Login.jsx
+I'll match the frontend to your actual backend response structure. Don't change the token destructuring yet until we verify the response.
+
+import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { loginUser } from "../../services/authService.js";
+
+function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setMessage("");
+    setError(false);
+
+    try {
+      setLoading(true);
+
+      const response = await loginUser(formData);
+
+      const { token, user } = response.data;
+
+      // Save authentication details
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      // Notify the application about authentication changes
+      window.dispatchEvent(new Event("authChange"));
+
+      setMessage("Login successful!");
+
+      // Role-based redirect
+      if (user.role?.toLowerCase() === "admin") {
+        navigate("/admin/dashboard", { replace: true });
+      } else {
+        const redirectTo = location.state?.from || "/events";
+        navigate(redirectTo, { replace: true });
+      }
+
+    } catch (err) {
+      setError(true);
+      setMessage(
+        err.response?.data?.message ||
+        err.message ||
+        "Invalid email or password."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-sm">
+
+        <h1 className="text-3xl font-bold text-slate-900">
+          Evently
+        </h1>
+
+        <h2 className="text-2xl font-bold mt-6">
+          Welcome Back!
+        </h2>
+
+        <p className="text-slate-500 mt-2">
+          Log in to continue exploring amazing events.
+        </p>
+
+        {message && (
+          <div
+            className={`p-3 rounded-lg mt-5 ${
+              error
+                ? "bg-red-100 text-red-700"
+                : "bg-green-100 text-green-700"
+            }`}
+          >
+            {message}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+
+          <input
+            type="email"
+            name="email"
+            placeholder="Email Address"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-orange-400"
+          />
+
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+            className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-orange-400"
+          />
+
+          <div className="flex justify-between items-center text-sm">
+            <label className="flex gap-2 items-center">
+              <input type="checkbox" />
+              Remember me
+            </label>
+
+            <Link
+              to="/forgot-password"
+              className="text-orange-600 hover:underline"
+            >
+              Forgot Password?
+            </Link>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-orange-500 hover:bg-orange-600 text-white p-3 rounded-lg font-semibold disabled:opacity-60"
+          >
+            {loading ? "Logging in..." : "Login"}
+          </button>
+
+        </form>
+
+        <p className="text-center mt-6 text-sm">
+          Don't have an account?
+          <Link
+            to="/register"
+            className="text-orange-600 ml-2 font-semibold"
+          >
+            Create Account
+          </Link>
+        </p>
+
+      </div>
+    </div>
+  );
+}
+
+export default Login;
+Your Login.jsx code is mostly correct. The problem is most likely at this line:
+const { token, user } = response.data;
+It assumes that loginUser() returns an Axios response containing data. We need to verify that assumption.
+1. First, add debugging
+Replace:
+const response = await loginUser(formData);
+
+const { token, user } = response.data;
+With:
+const response = await loginUser(formData);
+
+console.log("Login response:", response);
+console.log("Login response data:", response?.data);
+
+if (!response?.data) {
+  throw new Error("Login API did not return response data.");
+}
+
+const { token, user } = response.data;
+
+if (!token || !user) {
+  throw new Error("Token or user details are missing from login response.");
+}
+2. Check authService.js
+I need to see this file because it determines what loginUser() returns.
+3. Check your backend response
+Your login controller should ideally return something like:
+return res.status(200).json({
+    success: true,
+    message: "Login successful",
+    token,
+    user,
+});
+If your backend response has a nested data property, the frontend destructuring will need to match that structure.
+
+Please share your authService.js and backend login controller. I'll give you the exact corrected code rather than guessing the response format.
+
+596:14)
+1:43:46 am [vite] (client) page reload src/pages/admin/Manage_Event/EventManagement.jsx
+1:43:46 am [vite] (client) Pre-transform error: Failed to resolve import "../../../services/" from "src/pages/admin/Manage_Event/EventManagement.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx:23:7
+  1  |  import React, { useEffect, useMemo, useState } from "react";
+  2  |  import { Search, Plus, CalendarDays, MapPin, Ticket, Pencil, Trash2, Eye, X, LoaderCircle, RefreshCw, IndianRupee } f...
+  3  |  import { getAllEvents, addEvent, updateEvent, deleteEvent } from "../../../services/";
+     |                                                                    ^
+1:43:46 am [vite] Internal server error: Failed to resolve import "../../../services/" from "src/pages/admin/Manage_Event/EventManagement.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx:23:7
+  1  |  import React, { useEffect, useMemo, useState } from "react";
+  2  |  import { Search, Plus, CalendarDays, MapPin, Ticket, Pencil, Trash2, Eye, X, LoaderCircle, RefreshCw, IndianRupee } f...
+  3  |  import { getAllEvents, addEvent, updateEvent, deleteEvent } from "../../../services/";
+     |                                                                    ^
+  4  |  var _jsxFileName = "D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx";
+  5  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+      at TransformPluginContext._formatLog (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8826:39)
+      at TransformPluginContext.error (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8823:14)
+      at resolveId (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27787:18)
+      at async file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27886:23
+      at async Promise.all (index 2)
+      at async TransformPluginContext.transform (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27859:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8596:14)
+1:43:50 am [vite] (client) page reload src/pages/admin/Manage_Event/EventManagement.jsx (x2)
+1:43:50 am [vite] (client) Pre-transform error: Failed to resolve import "../../../services/eventService." from "src/pages/admin/Manage_Event/EventManagement.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx:23:7
+  1  |  import React, { useEffect, useMemo, useState } from "react";
+  2  |  import { Search, Plus, CalendarDays, MapPin, Ticket, Pencil, Trash2, Eye, X, LoaderCircle, RefreshCw, IndianRupee } f...
+  3  |  import { getAllEvents, addEvent, updateEvent, deleteEvent } from "../../../services/eventService.";
+     |                                                                    ^
+1:43:50 am [vite] Internal server error: Failed to resolve import "../../../services/eventService." from "src/pages/admin/Manage_Event/EventManagement.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx:23:7
+  1  |  import React, { useEffect, useMemo, useState } from "react";
+  2  |  import { Search, Plus, CalendarDays, MapPin, Ticket, Pencil, Trash2, Eye, X, LoaderCircle, RefreshCw, IndianRupee } f...
+  3  |  import { getAllEvents, addEvent, updateEvent, deleteEvent } from "../../../services/eventService.";
+     |                                                                    ^
+  4  |  var _jsxFileName = "D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx";
+  5  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+      at TransformPluginContext._formatLog (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8826:39)
+      at TransformPluginContext.error (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8823:14)
+      at resolveId (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27787:18)
+      at async file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27886:23
+      at async Promise.all (index 2)
+      at async TransformPluginContext.transform (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27859:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8596:14)
+1:48:16 am [vite] (client) page reload src/pages/Login/Login.jsx (x3)
+
+
+
+
+Login API did not return response data.
+You currently have two separate issues. Let's fix them one at a time.
+1. Fix the EventManagement import error
+Your Vite logs show three different import paths:
+"../../../services/"
+"../../../services/eventService."
+This means the import statement in EventManagement.jsx is being edited incorrectly.
+
+Replace the entire import with:
+import {
+  getAllEvents,
+  addEvent,
+  updateEvent,
+  deleteEvent,
+} from "../../../services/eventService.js";
+Your folder structure should be:
+src/
+├── services/
+│   ├── api.js
+│   ├── authService.js
+│   └── eventService.js
+└── pages/
+    └── admin/
+        └── Manage_Event/
+            └── EventManagement.jsx
+Save the file. The import error should disappear.
+2. Fix the Login API response issue
+Your message:
+Login API did not return response data.
+means loginUser() is not returning the expected Axios response.
+
+Let's inspect the service before changing your login component.
+
+Share your complete authService.js file.
+
+Also, add these logs inside handleSubmit, immediately after loginUser():
+const response = await loginUser(formData);
+
+console.log("Response:", response);
+console.log("Response type:", typeof response);
+console.log("Response data:", response?.data);
+3. One more important check
+Open your browser:
+1. Press F12.
+2. Open the Network tab.
+3. Select Fetch/XHR.
+4. Try logging in.
+5. Click the login API request.
+6. Check Status Code, Response, and Preview.
+The result will help us identify whether:
+- The backend login API is failing.
+- The frontend is calling the wrong endpoint.
+- authService.js is returning the wrong value.
+- The backend response structure differs from what Login.jsx expects.
+Send me authService.js and your backend login controller. I'll align both sides and give you the corrected code.
+
+Login response:  uccess: true, message: 'Login Successful', token: 'eyJhbGciOiJIUz
+Great! Now we've identified the issue.
+
+Your login API is returning this structure:
+{
+  success: true,
+  message: "Login Successful",
+  token: "eyJhbGciOiJIUz...",
+  // possibly other fields
+}
+This suggests your loginUser() function is returning the response body directly, rather than the complete Axios response.
+
+That's why this line fails:
+const { token, user } = response.data;
+1. Update your Login.jsx
+Replace:
+const { token, user } = response.data;
+With:
+const { token, user } = response;
+However, your console output doesn't show whether user is included. Add this check:
+const response = await loginUser(formData);
+
+console.log("Login response:", response);
+
+const { token, user } = response;
+
+if (!token) {
+  throw new Error("Authentication token is missing.");
+}
+
+if (!user) {
+  throw new Error("User details are missing from login response.");
+}
+2. Important: Check the user object
+Your admin redirect depends on:
+user.role?.toLowerCase() === "admin"
+If your backend doesn't return user, we need to update the backend login controller to include it.
+
+Please paste your complete authService.js and backend login controller. I'll make sure login, token storage, and admin/user redirection all work correctly.
+
+import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { loginUser } from "../../services/authService.js";
+
+function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setMessage("");
+    setError(false);
+
+    try {
+      setLoading(true);
+
+      const response = await loginUser(formData);
+
+      console.log("Login response:", response);
+      console.log("Login response data:", response?.data);
+
+      if (!response?.data) {
+        throw new Error("Login API did not return response data.");
+      }
+
+      const { token, user } = response;
+
+      if (!token || !user) {
+        throw new Error("Token or user details are missing from login response.");
+      }
+
+      // Save authentication details
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      // Notify the application about authentication changes
+      window.dispatchEvent(new Event("authChange"));
+
+      setMessage("Login successful!");
+
+      // Role-based redirect
+      if (user.role?.toLowerCase() === "admin") {
+        navigate("/admin/dashboard", { replace: true });
+      } else {
+        const redirectTo = location.state?.from || "/events";
+        navigate(redirectTo, { replace: true });
+      }
+
+    } catch (err) {
+      setError(true);
+      setMessage(
+        err.response?.data?.message ||
+        err.message ||
+        "Invalid email or password."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-sm">
+
+        <h1 className="text-3xl font-bold text-slate-900">
+          Evently
+        </h1>
+
+        <h2 className="text-2xl font-bold mt-6">
+          Welcome Back!
+        </h2>
+
+        <p className="text-slate-500 mt-2">
+          Log in to continue exploring amazing events.
+        </p>
+
+        {message && (
+          <div
+            className={`p-3 rounded-lg mt-5 ${error
+                ? "bg-red-100 text-red-700"
+                : "bg-green-100 text-green-700"
+              }`}
+          >
+            {message}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+
+          <input
+            type="email"
+            name="email"
+            placeholder="Email Address"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-orange-400"
+          />
+
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+            className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-orange-400"
+          />
+
+          <div className="flex justify-between items-center text-sm">
+            <label className="flex gap-2 items-center">
+              <input type="checkbox" />
+              Remember me
+            </label>
+
+            <Link
+              to="/forgot-password"
+              className="text-orange-600 hover:underline"
+            >
+              Forgot Password?
+            </Link>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-orange-500 hover:bg-orange-600 text-white p-3 rounded-lg font-semibold disabled:opacity-60"
+          >
+            {loading ? "Logging in..." : "Login"}
+          </button>
+
+        </form>
+
+        <p className="text-center mt-6 text-sm">
+          Don't have an account?
+          <Link
+            to="/register"
+            className="text-orange-600 ml-2 font-semibold"
+          >
+            Create Account
+          </Link>
+        </p>
+
+      </div>
+    </div>
+  );
+}
+
+export default Login;
+
+
+fix
+The issue is that you're checking response.data even though your API appears to return the response body directly.
+
+I've corrected your Login.jsx. This version:
+- Handles the direct API response.
+- Validates the token and user details.
+- Stores authentication data in localStorage.
+- Redirects admins to /admin/dashboard.
+- Redirects normal users to /events.
+- Displays meaningful error messages.
+Corrected Login.jsx
+
+import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { loginUser } from "../../services/authService.js";
+
+function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setMessage("");
+    setError(false);
+
+    try {
+      setLoading(true);
+
+      const response = await loginUser(formData);
+
+      console.log("Login response:", response);
+
+      // Handle either direct response data or Axios response
+      const data = response?.data ?? response;
+
+      if (!data?.success) {
+        throw new Error(data?.message || "Login failed.");
+      }
+
+      const { token, user } = data;
+
+      if (!token) {
+        throw new Error("Authentication token is missing.");
+      }
+
+      if (!user) {
+        throw new Error("User details are missing from login response.");
+      }
+
+      // Save authentication details
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      // Notify the application about authentication changes
+      window.dispatchEvent(new Event("authChange"));
+
+      setMessage("Login successful!");
+
+      // Role-based redirect
+      if (user.role?.toLowerCase() === "admin") {
+        navigate("/admin/dashboard", { replace: true });
+      } else {
+        const redirectTo = location.state?.from || "/events";
+        navigate(redirectTo, { replace: true });
+      }
+
+    } catch (err) {
+      console.error("Login error:", err);
+
+      setError(true);
+      setMessage(
+        err.response?.data?.message ||
+        err.message ||
+        "Invalid email or password."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-sm">
+
+        <h1 className="text-3xl font-bold text-slate-900">
+          Evently
+        </h1>
+
+        <h2 className="text-2xl font-bold mt-6">
+          Welcome Back!
+        </h2>
+
+        <p className="text-slate-500 mt-2">
+          Log in to continue exploring amazing events.
+        </p>
+
+        {message && (
+          <div
+            className={`p-3 rounded-lg mt-5 ${
+              error
+                ? "bg-red-100 text-red-700"
+                : "bg-green-100 text-green-700"
+            }`}
+          >
+            {message}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+
+          <input
+            type="email"
+            name="email"
+            placeholder="Email Address"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-orange-400"
+          />
+
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+            className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-orange-400"
+          />
+
+          <div className="flex justify-between items-center text-sm">
+            <label className="flex gap-2 items-center">
+              <input type="checkbox" />
+              Remember me
+            </label>
+
+            <Link
+              to="/forgot-password"
+              className="text-orange-600 hover:underline"
+            >
+              Forgot Password?
+            </Link>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-orange-500 hover:bg-orange-600 text-white p-3 rounded-lg font-semibold disabled:opacity-60"
+          >
+            {loading ? "Logging in..." : "Login"}
+          </button>
+
+        </form>
+
+        <p className="text-center mt-6 text-sm">
+          Don't have an account?
+          <Link
+            to="/register"
+            className="text-orange-600 ml-2 font-semibold"
+          >
+            Create Account
+          </Link>
+        </p>
+
+      </div>
+    </div>
+  );
+}
+
+export default Login;
+
+Important: Your earlier console output showed success, message, and token, but didn't establish whether user is included. If you get User details are missing from login response, share your backend login controller. We need the backend to return the user's role as well so the admin redirect works correctly.
+
+:43:50 am [vite] (client) Pre-transform error: Failed to resolve import "../../../services/eventService." from "src/pages/admin/Manage_Event/EventManagement.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx:23:7
+  1  |  import React, { useEffect, useMemo, useState } from "react";
+  2  |  import { Search, Plus, CalendarDays, MapPin, Ticket, Pencil, Trash2, Eye, X, LoaderCircle, RefreshCw, IndianRupee } f...
+  3  |  import { getAllEvents, addEvent, updateEvent, deleteEvent } from "../../../services/eventService.";
+     |                                                                    ^
+1:43:50 am [vite] Internal server error: Failed to resolve import "../../../services/eventService." from "src/pages/admin/Manage_Event/EventManagement.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx:23:7
+  1  |  import React, { useEffect, useMemo, useState } from "react";
+  2  |  import { Search, Plus, CalendarDays, MapPin, Ticket, Pencil, Trash2, Eye, X, LoaderCircle, RefreshCw, IndianRupee } f...
+  3  |  import { getAllEvents, addEvent, updateEvent, deleteEvent } from "../../../services/eventService.";
+     |                                                                    ^
+  4  |  var _jsxFileName = "D:/Event Ticket Booking System/frontend/src/pages/admin/Manage_Event/EventManagement.jsx";
+  5  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+      at TransformPluginContext._formatLog (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8826:39)
+      at TransformPluginContext.error (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8823:14)
+      at resolveId (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27787:18)
+      at async file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27886:23
+      at async Promise.all (index 2)
+      at async TransformPluginContext.transform (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:27859:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/Event%20Ticket%20Booking%20System/frontend/node_modules/vite/dist/node/chunks/node.js:8596:14)
+1:53:53 am [vite] (client) page reload src/services/eventService.js (x2)
+This error is still coming from EventManagement.jsx, not from eventService.js.
+
+Your Vite log clearly shows this incorrect import:
+from "../../../services/eventService.";
+Notice the missing js extension.
+Fix it now
+Open:
+
+src/pages/admin/Manage_Event/EventManagement.jsx
+
+Go to line 23 and replace the entire import with:
+import {
+  getAllEvents,
+  addEvent,
+  updateEvent,
+  deleteEvent,
+} from "../../../services/eventService.js";
+Verify the filename
+Your actual file should be:
+src/services/eventService.js
+Important
+1. Press Ctrl + S in EventManagement.jsx.
+2. Make sure there isn't another import statement pointing to eventService..
+3. Check that the import has .js at the end.
+4. If necessary, restart Vite:
+Ctrl + C
+npm run dev
+One thing: Your latest log says eventService.js was reloaded, so the file exists. The remaining problem is that EventManagement.jsx is still importing it with the wrong extension.
+
+Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
+frame_ant.js:2  GET http://localhost:8003/api/upcoming 404 (Not Found)
+EventPage.jsx:21 Event API Error: {sucess: false, message: 'Route not found'}
+frame_ant.js:2  GET http://localhost:8003/api/upcoming 404 (Not Found)
+EventPage.jsx:21 Event API Error: {sucess: false, message: 'Route not found'}
+reload.js:22 WebSocket connection to 'ws://127.0.0.1:5500//ws' failed:
+The main issue is that your frontend is calling the wrong API endpoint.
+
+Your console shows:
+GET http://localhost:8003/api/upcoming 404 (Not Found)
+But based on the eventService.js code you shared earlier, your backend route is:
+GET /api/event/upcoming
+1. Fix eventService.js
+Open src/services/eventService.js and make sure it contains:
+import api from "./api.js";
+
+// Get all events
+export const getAllEvents = () => {
+    return api.get("/event/");
+};
+
+// Get upcoming events
+export const getUpcomingEvents = () => {
+    return api.get("/event/upcoming");
+};
+
+// Get event by ID
+export const getEventById = (id) => {
+    return api.get(`/event/${id}`);
+};
+
+// Add event
+export const addEvent = (eventData) => {
+    return api.post("/event/", eventData);
+};
+
+// Update event
+export const updateEvent = (id, eventData) => {
+    return api.put(`/event/${id}`, eventData);
+};
+
+// Delete event
+export const deleteEvent = (id) => {
+    return api.delete(`/event/${id}`);
+};
+2. Check EventPage.jsx
+Your EventPage.jsx might be calling the API directly instead of using getUpcomingEvents().
+
+Import the service:
+import { getUpcomingEvents } from "../../services/eventService.js";
+Then fetch events like this:
+const fetchEvents = async () => {
+    try {
+        setLoading(true);
+
+        const response = await getUpcomingEvents();
+
+        console.log("Upcoming events:", response.data);
+
+        setEvents(response.data.events || []);
+    } catch (error) {
+        console.error("Event API Error:", error.response?.data || error.message);
+        setError("Unable to load events.");
+    } finally {
+        setLoading(false);
+    }
+};
+Important: response.data.events depends on your backend response structure. If your controller returns an array directly, use setEvents(response.data) instead.
+3. Understand the other console messages
+Console message	Meaning
+GET /api/upcoming 404	Incorrect API route
+Route not found	Backend doesn't recognize the requested endpoint
+React DevTools message	Informational; not an error
+WebSocket ws://127.0.0.1:5500//ws failed	Likely Live Server or a browser extension, unrelated to your Express API
+4. Verify your backend route
+Your Express event routes should have something similar to:
+router.get("/upcoming", getUpcomingEvents);
+And your main application should mount them:
+app.use("/api/event", eventRoutes);
+This produces the endpoint:
+http://localhost:8003/api/event/upcoming
+Next: Share your current EventPage.jsx and event.routes.js. I'll correct the API integration using your actual response structure without changing your existing UI.
+
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+    Search,
+    MapPin,
+    CalendarDays,
+    Ticket,
+    SlidersHorizontal,
+    RotateCcw,
+    CalendarX,
+} from "lucide-react";
+
+import { getUpcomingEvents } from "../../../services/eventService.js";
+
+const categories = [
+    "All",
+    "Concert",
+    "Conference",
+    "Sports",
+    "Theatre",
+    "Workshop",
+    "Technology",
+];
+
+const categoryImages = {
+    concert:
+        "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=900",
+    conference:
+        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=900",
+    sports:
+        "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=900",
+    theatre:
+        "https://images.unsplash.com/photo-1503095396549-807759245b35?w=900",
+    workshop:
+        "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=900",
+    technology:
+        "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=900",
+};
+
+const getCategory = (category) => {
+    if (!category) return "";
+    return category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
+};
+
+const getEventStatus = (event) => {
+    const seats = Number(event.availableSeats ?? 0);
+    const eventDate = new Date(event.date);
+
+    if (seats <= 0) return "Sold Out";
+    if (!Number.isNaN(eventDate.getTime()) && eventDate < new Date()) {
+        return "Event Started";
+    }
+
+    return "Available";
+};
+
+const formatDate = (date) => {
+    if (!date) return "Date not available";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+        return "Date not available";
+    }
+
+    return parsedDate.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    });
+};
+
+const formatPrice = (price) => {
+    return $${Number(price || 0).toFixed(2)};
+};
+
+function Home() {
+    const [events, setEvents] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    // Search filters
+    const [searchName, setSearchName] = useState("");
+    const [searchCategory, setSearchCategory] = useState("All");
+    const [searchVenue, setSearchVenue] = useState("All");
+
+    // Advanced filters
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
+    const [minPrice, setMinPrice] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
+    const [showFilters, setShowFilters] = useState(true);
+
+    // Fetch events from backend
+    useEffect(() => {
+        const fetchEvents = async () => {
+            try {
+                setLoading(true);
+                setError("");
+
+                const response = await getUpcomingEvents();
+
+                setEvents(response.data || []);
+            } catch (err) {
+                console.error("Fetch Events Error:", err.response?.data || err);
+
+                setError(
+                    err.response?.data?.message ||
+                    "Unable to load events. Please try again."
+                );
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchEvents();
+    }, []);
+
+    // Get unique venues from backend events
+    const venues = useMemo(() => {
+        return [
+            ...new Set(events.map((event) => event.venue).filter(Boolean)),
+        ];
+    }, [events]);
+
+    // Filter events
+    const filteredEvents = useMemo(() => {
+        return events.filter((event) => {
+            const name = (event.name || "").toLowerCase();
+            const venue = event.venue || "";
+            const category = getCategory(event.category);
+            const price = Number(event.ticketPrice || 0);
+
+            const eventDate = event.date
+                ? new Date(event.date).toISOString().slice(0, 10)
+                : "";
+
+            const matchesName = name.includes(searchName.trim().toLowerCase());
+
+            const matchesCategory =
+                searchCategory === "All" || category === searchCategory;
+
+            const matchesVenue =
+                searchVenue === "All" || venue === searchVenue;
+
+            const matchesFromDate = !dateFrom || eventDate >= dateFrom;
+            const matchesToDate = !dateTo || eventDate <= dateTo;
+
+            const matchesMinPrice =
+                minPrice === "" || price >= Number(minPrice);
+
+            const matchesMaxPrice =
+                maxPrice === "" || price <= Number(maxPrice);
+
+            return (
+                matchesName &&
+                matchesCategory &&
+                matchesVenue &&
+                matchesFromDate &&
+                matchesToDate &&
+                matchesMinPrice &&
+                matchesMaxPrice
+            );
+        });
+    }, [
+        events,
+        searchName,
+        searchCategory,
+        searchVenue,
+        dateFrom,
+        dateTo,
+        minPrice,
+        maxPrice,
+    ]);
+
+    const resetFilters = () => {
+        setSearchName("");
+        setSearchCategory("All");
+        setSearchVenue("All");
+        setDateFrom("");
+        setDateTo("");
+        setMinPrice("");
+        setMaxPrice("");
+    };
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+
+        document.getElementById("upcoming-events")?.scrollIntoView({
+            behavior: "smooth",
+        });
+    };
+
+    return (
+        <div className="min-h-screen bg-[#F8FAFC] text-[#1E293B]">
+
+            {/* ================= HERO SECTION ================= */}
+
+            <section className="relative overflow-hidden bg-[#171C2F] text-white">
+                <img
+                    src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=1800"
+                    alt="Concert audience at an outdoor event"
+                    className="absolute inset-0 h-full w-full object-cover opacity-35"
+                />
+
+                <div className="absolute inset-0 bg-[#171C2F]/75" />
+
+                <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-6 py-16 text-center md:py-20">
+
+                    <div className="flex max-w-2xl flex-col gap-4">
+                        <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+                            Discover Events. Create Memories.
+                        </h1>
+
+                        <p className="text-sm leading-7 text-[#DDE1FC] md:text-base">
+                            Explore concerts, tech conferences, live theatre, sports,
+                            and hands-on workshops across top venues—with instant
+                            seat reservation.
+                        </p>
+                    </div>
+
+                    {/* Search Form */}
+
+                    <form
+                        onSubmit={handleSearch}
+                        className="grid w-full max-w-5xl grid-cols-1 items-center gap-3 rounded-xl bg-white p-3 text-[#1E293B] shadow-xl md:grid-cols-12"
+                    >
+                        <div className="relative md:col-span-5">
+                            <Search
+                                size={19}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
+                            />
+
+                            <input
+                                type="search"
+                                placeholder="Search by event name..."
+                                value={searchName}
+                                onChange={(e) => setSearchName(e.target.value)}
+                                className="w-full rounded-lg border-0 bg-[#F1F5F9] py-3 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-[#171C2F]"
+                            />
+                        </div>
+
+                        <div className="relative md:col-span-3">
+                            <select
+                                value={searchCategory}
+                                onChange={(e) => setSearchCategory(e.target.value)}
+                                className="w-full rounded-lg border-0 bg-[#F1F5F9] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#171C2F]"
+                            >
+                                {categories.map((category) => (
+                                    <option key={category} value={category}>
+                                        {category === "All" ? "All Categories" : category}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="relative md:col-span-2">
+                            <select
+                                value={searchVenue}
+                                onChange={(e) => setSearchVenue(e.target.value)}
+                                className="w-full rounded-lg border-0 bg-[#F1F5F9] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#171C2F]"
+                            >
+                                <option value="All">All Venues</option>
+
+                                {venues.map((venue) => (
+                                    <option key={venue} value={venue}>
+                                        {venue}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="md:col-span-2">
+                            <button
+                                type="submit"
+                                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F97316] px-4 py-3 text-sm font-semibold text-[#171C2F] transition hover:bg-[#EC6A06]"
+                            >
+                                <Search size={17} />
+                                Search
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            {/* ================= FILTER SECTION ================= */}
+
+            <section className="mx-auto max-w-7xl px-6 pb-4 pt-8">
+
+                <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-ro
+I checked your code. Your UI and filtering logic are mostly fine. The main things to fix are:
+1. Your import path may be incorrect depending on where Home.jsx is located.
+2. Your API response is being assigned directly using response.data || [], but your backend may return { success, events } or { success, data }.
+3. Your currency is currently displayed in dollars ($), whereas your project is based in India. I've changed it to INR.
+4. I've added safer date handling to avoid invalid-date errors.
+1. Correct the import path
+Your current import is:
+import { getUpcomingEvents } from "../../../services/eventService.js";
+This is correct only if Home.jsx is inside a folder three levels below src.
+
+For example, if the file is src/pages/Home.jsx, use:
+import { getUpcomingEvents } from "../../services/eventService.js";
+If it is src/pages/Home/Home.jsx, use:
+import { getUpcomingEvents } from "../../services/eventService.js";
+2. Replace your event-fetching function
+Replace your existing useEffect with this:
+useEffect(() => {
+    const fetchEvents = async () => {
+        try {
+            setLoading(true);
+            setError("");
+
+            const response = await getUpcomingEvents();
+
+            console.log("Upcoming Events API Response:", response);
+
+            // Support Axios response and direct response body
+            const data = response?.data ?? response;
+
+            // Support different backend response structures
+            const eventList = Array.isArray(data)
+                ? data
+                : data?.events || data?.data || [];
+
+            setEvents(eventList);
+
+        } catch (err) {
+            console.error(
+                "Fetch Events Error:",
+                err.response?.data || err.message
+            );
+
+            setError(
+                err.response?.data?.message ||
+                "Unable to load events. Please try again."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    fetchEvents();
+}, []);
+3. Fix your price formatting
+Replace:
+const formatPrice = (price) => {
+    return `$${Number(price || 0).toFixed(2)}`;
+};
+With:
+const formatPrice = (price) => {
+    return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2,
+    }).format(Number(price || 0));
+};
+Also change these labels:
+Min Price (₹)
+Max Price (₹)
+4. Fix your date filtering
+Currently, this can throw an error if the date is invalid:
+const eventDate = event.date
+    ? new Date(event.date).toISOString().slice(0, 10)
+    : "";
+Replace it with:
+const parsedDate = event.date ? new Date(event.date) : null;
+
+const eventDate =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+        ? parsedDate.toISOString().slice(0, 10)
+        : "";
+5. Verify your backend endpoint
+Your eventService.js should contain:
+export const getUpcomingEvents = () => {
+    return api.get("/event/upcoming");
+};
+Your Express backend should mount the event routes like this:
+app.use("/api/event", eventRoutes);
+And inside event.routes.js:
+router.get("/upcoming", getUpcomingEvents);
+The final URL should be:
+
+Expected API endpoint
+http://localhost:8003/api/event/upcoming
+One important thing I need from you
+Please share your backend getUpcomingEvents controller function.
+
+I want to verify the exact response structure so we can use the correct event extraction instead of supporting multiple possible formats. Your existing UI can remain unchanged.
+
+to identify what should i paste
+To identify and fix the Upcoming Events API issue, please paste these 3 things:
+1. event.controller.js – especially the getUpcomingEvents function.
+2. event.routes.js – the complete event routes file.
+3. server.js or app.js – the part where you register the event routes using app.use().
+Also, open your browser's DevTools → Network → upcoming request → Response and paste the response body.
+
+You can send them one by one. I'll check the backend endpoint, response structure, and frontend integration without changing your existing UI.
+
+<files>
+<file name="backend\src\controller\event.controller.js">
+<![CDATA[
+import Event from "../models/event.model.js"
+
+export const addEvent = async (req, res) => {
+    try {
+        const { eventCode, name, venue, category, date, ticketPrice, availableSeats } = req.body
+
+        if (!eventCode || !name || !venue || !category || !date || ticketPrice === undefined || availableSeats === undefined) {
+            return res.status(400).json({
+                success: false,
+                message: "All fields are required"
+            })
+        }
+
+        const existingEvent = await Event.findOne({ eventCode: eventCode.toUpperCase() })
+
+        if (existingEvent) {
+            return res.status(409).json({
+                success: false,
+                message: "Event already exist"
+            })
+        }
+
+        const event = await Event.create({
+            eventCode,
+            name,
+            venue,
+            category,
+            date,
+            ticketPrice,
+            availableSeats
+        })
+
+        return res.status(201).json({
+            success: true,
+            message: "Event created Successfully",
+            data: event
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+
+export const viewEvent = async (req, res) => {
+    try {
+        const events = await Event.find().sort({ date: 1 });
+
+        return res.status(200).json({
+            success: true,
+            count: events.length,
+            data: events
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+
+export const getUpcomingEvents = async (req, res) => {
+    try {
+        const events = await Event.find({
+            date: { $gte: new Date() },
+            availableSeats: { $gt: 0 },
+        }).sort({ date: 1 });
+
+        return res.status(200).json({
+            success: true,
+            count: events.length,
+            data: events,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+
+export const getEventById = async (req, res) => {
+    try {
+        const event = await Event.findById(req.params.id);
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found.",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            data: event,
+        });
+    } catch (error) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid event ID.",
+        });
+    }
+};
+
+
+export const searchEvents = async (req, res) => {
+    try {
+        const { keyword, category, venue } = req.query;
+
+        const filter = {};
+
+        if (keyword) {
+            filter.$or = [
+                { name: { $regex: keyword, $options: "i" } },
+                { venue: { $regex: keyword, $options: "i" } },
+                { eventCode: { $regex: keyword, $options: "i" } },
+            ];
+        }
+
+        if (category) {
+            filter.category = category.toLowerCase();
+        }
+
+        if (venue) {
+            filter.venue = { $regex: venue, $options: "i" };
+        }
+
+        const events = await Event.find(filter).sort({ date: 1 });
+
+        return res.status(200).json({
+            success: true,
+            count: events.length,
+            data: events,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+
+export const updateEvent = async (req, res) => {
+    try {
+        const allowedFields = ["name", "venue", "category", "date", "ticketPrice", "availableSeats"]
+
+        const updates = {}
+
+        allowedFields.forEach((field) => {
+            if (req.body[field] !== undefined) {
+                updates[field] = req.body[field];
+            }
+        });
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "No valid fields provided for update.",
+            });
+        }
+
+        const event = await Event.findByIdAndUpdate(
+            req.params.id,
+            { $set: updates },
+            {
+                new: true,
+                runValidators: true
+            }
+        )
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Event updated successfully",
+            data: event
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+
+export const deleteEvent = async (req, res) => {
+    try {
+        const event = await Event.findByIdAndDelete(req.params.id)
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Event deleted successfully"
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+
+export const addSeats = async (req, res) => {
+    try {
+        const { seats } = req.body
+
+        if(!Number.isInteger(seats) || seats <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Seats must be a positive integer"
+            })
+        }
+
+        const event = await Event.findByIdAndUpdate(
+            req.params.id,
+            {$inc: {availableSeats: seats}},
+            {new: true, runValidators: true}
+        )
+
+        if(!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: ${seats} seats added successfully,
+            data: event
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+]]>
+</file>
+<file name="backend\src\routes\event.routes.js">
+<![CDATA[
+// add, view, search, event:id, delete:id
+import express from "express";
+import isAdmin from "../middleware/admin.middleware.js";
+import protectRoute from "../middleware/auth.middleware.js";
+import { addEvent, addSeats, deleteEvent, getEventById, getUpcomingEvents, searchEvents, updateEvent, viewEvent } from "../controller/event.controller.js";
+
+const router = express.Router();
+
+router.get("/", protectRoute, viewEvent);
+router.get("/upcoming", getUpcomingEvents);
+router.get("/search", searchEvents);
+router.get("/:id", getEventById);
+
+
+router.post("/", protectRoute, isAdmin, addEvent)
+router.put("/:id", protectRoute, isAdmin, updateEvent)
+router.delete("/:id", protectRoute, isAdmin, deleteEvent)
+router.patch("/:id/seats", protectRoute, isAdmin, addSeats)
+
+export default router
+]]>
+</file>
+<file name="backend\src\server.js">
+<![CDATA[
+import "dotenv/config"
+
+import app from "./app.js"
+import connectDB from "./config/db.js"
+
+const PORT = process.env.PORT || 8003
+
+const startServer = async () => {
+    try {
+        await connectDB();
+
+        app.listen(PORT, () => {
+            console.log(Server listening on port ${PORT})
+        })
+    } catch (error) {
+        console.error("Error in starting the server: ", error.message)
+        process.exit(1)
+    }
+}
+
+startServer();
+]]>
+</file>
+<file name="backend\src\app.js">
+<![CDATA[
+import express from "express"
+import cors from "cors"
+
+import authRoutes from "./routes/auth.routes.js"
+import eventRoutes from "./routes/event.routes.js"
+import bookingRoutes from "./routes/booking.routes.js"
+
+const app = express()
+
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+app.use(express.json())
+
+app.use("/api/auth", authRoutes)
+app.use("/api/event", eventRoutes)
+app.use("/api/booking", bookingRoutes)
+
+app.get("/", (req,res) => {
+    res.status(200).json({
+        sucess: true,
+        message: "Event Ticket Booking API is running"
+    })
+})
+
+app.use((req, res) => {
+    res.status(404).json({
+        sucess: false,
+        message: "Route not found"
+    })
+})
+
+export default app
+]]>
+</file>
+</files>
+I checked all four files. Your backend Upcoming Events API is correctly implemented. The controller, route, and route registration all match.
+
+The correct API endpoint is:
+GET http://localhost:8003/api/event/upcoming
+1. Backend verification
+Your code has the correct setup:
+File	Verification
+event.controller.js	getUpcomingEvents correctly fetches future events with available seats
+event.routes.js	"router.get(""/upcoming"", getUpcomingEvents) is correct"
+app.js	"app.use(""/api/event"", eventRoutes) is correct"
+server.js	Server runs on port 8003 by default
+Your API returns this structure:
+{
+  "success": true,
+  "count": 2,
+  "data": [
+    {
+      "_id": "event_id",
+      "eventCode": "EVT001",
+      "name": "Tech Conference",
+      "venue": "Mumbai",
+      "category": "technology",
+      "date": "2027-01-15T10:00:00.000Z",
+      "ticketPrice": 500,
+      "availableSeats": 100
+    }
+  ]
+}
+2. Check your api.js
+This is the most important file to check now.
+
+Your frontend/src/services/api.js should look something like this:
+import axios from "axios";
+
+const api = axios.create({
+    baseURL: "http://localhost:8003/api",
+    headers: {
+        "Content-Type": "application/json",
+    },
+});
+
+export default api;
+If your base URL is already http://localhost:8003/api, your existing service is correct:
+export const getUpcomingEvents = () => {
+    return api.get("/event/upcoming");
+};
+Do not add /api again in the service URL.
+3. Fix the frontend response handling
+Since your backend returns the events inside response.data.data, update your fetch logic to:
+const fetchEvents = async () => {
+    try {
+        setLoading(true);
+        setError("");
+
+        const response = await getUpcomingEvents();
+
+        console.log("Upcoming Events:", response.data);
+
+        setEvents(response.data.data || []);
+
+    } catch (err) {
+        console.error("Event API Error:", err.response?.data || err.message);
+
+        setError(
+            err.response?.data?.message ||
+            "Unable to load events. Please try again."
+        );
+    } finally {
+        setLoading(false);
+    }
+};
+
+useEffect(() => {
+    fetchEvents();
+}, []);
+4. Test the API directly
+Start your backend and open this URL in your browser:
+Test Upcoming Events API- If you see JSON with "success": true, the backend is working.
+- If you see "data": [], the API works but no events match the upcoming-events conditions.
+- If you see "Route not found", check that the running backend is the correct project and restart it.
+Next step
+Paste your frontend/src/services/api.js file.
+
+I'll verify the base URL and check why your frontend previously requested /api/upcoming instead of /api/event/upcoming.

@@ -1,0 +1,3371 @@
+give code in reactjs it contains header and footer in desktop view and mobile view and hamburger
+Based on your screenshots, create separate reusable Header and Footer components for Evently.
+
+The layout will work like this:
+
+Desktop: Logo on the left, navigation links in the center, Login and Register on the right. Footer with logo, tagline, navigation links and copyright.
+
+Mobile: Logo on the left and hamburger button on the right. Clicking hamburger opens a left-side navigation drawer with Home, Explore Events, My Bookings, Login and Register.
+
+Clicking a navigation link or the close button closes the mobile menu.
+
+1. Folder structure
+Inside your React frontend, create:
+
+src/
+├── components/
+│   ├── Header.jsx
+│   ├── Footer.jsx
+│   └── Layout.jsx
+├── styles/
+│   └── Layout.css
+├── App.jsx
+└── main.jsx
+Install Lucide icons if you haven't already:
+
+npm install lucide-react
+
+2. Header.jsx
+Create src/components/Header.jsx:
+
+import { useState, useEffect } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Ticket, Menu, X } from "lucide-react";
+import "../styles/Layout.css";
+
+function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+
+  // Close mobile menu whenever the route changes
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  // Prevent background scrolling while the drawer is open
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  const navLinks = [
+    { name: "Home", path: "/" },
+    { name: "Explore Events", path: "/events" },
+    { name: "My Bookings", path: "/my-bookings" },
+  ];
+
+  return (
+    <>
+      <header className="evently-header">
+        <div className="header-container">
+
+          {/* Logo */}
+          <Link to="/" className="header-logo">
+            <span className="logo-icon">
+              <Ticket size={22} strokeWidth={2.5} />
+            </span>
+            <span>Evently</span>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="desktop-nav">
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                end={link.path === "/"}
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                {link.name}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Desktop Auth Buttons */}
+          <div className="desktop-auth">
+            <Link to="/login" className="login-link">
+              Login
+            </Link>
+
+            <Link to="/register" className="register-button">
+              Register
+            </Link>
+          </div>
+
+          {/* Mobile Hamburger */}
+          <button
+            className="hamburger-button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={menuOpen}
+          >
+            <Menu size={24} />
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Overlay */}
+      <div
+        className={`mobile-overlay ${menuOpen ? "show" : ""}`}
+        onClick={() => setMenuOpen(false)}
+      />
+
+      {/* Mobile Drawer */}
+      <aside className={`mobile-drawer ${menuOpen ? "open" : ""}`}>
+
+        <div className="drawer-header">
+          <h2>Menu</h2>
+
+          <button
+            className="drawer-close"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Close navigation menu"
+          >
+            <X size={24} />
+          </button>
+        </div>
+
+        {/* Mobile Navigation */}
+        <nav className="mobile-nav">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              end={link.path === "/"}
+              className={({ isActive }) =>
+                `mobile-nav-link ${isActive ? "active" : ""}`
+              }
+              onClick={() => setMenuOpen(false)}
+            >
+              {link.name}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Mobile Authentication */}
+        <div className="mobile-auth">
+          <Link
+            to="/login"
+            className="mobile-login-button"
+            onClick={() => setMenuOpen(false)}
+          >
+            Login
+          </Link>
+
+          <Link
+            to="/register"
+            className="mobile-register-button"
+            onClick={() => setMenuOpen(false)}
+          >
+            Register
+          </Link>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export default Header;
+
+3. Footer.jsx
+Create src/components/Footer.jsx:
+
+import { Link } from "react-router-dom";
+import { Ticket } from "lucide-react";
+import "../styles/Layout.css";
+
+function Footer() {
+  return (
+    <footer className="evently-footer">
+      <div className="footer-container">
+
+        {/* Footer Logo and Description */}
+        <div className="footer-brand">
+          <Link to="/" className="footer-logo">
+            <span className="logo-icon">
+              <Ticket size={22} strokeWidth={2.5} />
+            </span>
+            <span>Evently</span>
+          </Link>
+
+          <p>Event Ticket Booking System</p>
+        </div>
+
+        {/* Footer Links */}
+        <div className="footer-right">
+          <nav className="footer-nav">
+            <Link to="/events">Explore Events</Link>
+            <Link to="/my-bookings">My Bookings</Link>
+          </nav>
+
+          <p className="copyright">
+            © {new Date().getFullYear()} Evently
+          </p>
+        </div>
+
+      </div>
+    </footer>
+  );
+}
+
+export default Footer;
+
+4. Layout.jsx
+This component ensures that the header and footer appear consistently across your pages.
+
+Create src/components/Layout.jsx:
+
+import { Outlet } from "react-router-dom";
+import Header from "./Header";
+import Footer from "./Footer";
+
+function Layout() {
+  return (
+    <div className="app-layout">
+      <Header />
+
+      <main className="main-content">
+        <Outlet />
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
+
+export default Layout;
+
+5. Layout.css
+Create src/styles/Layout.css:
+
+/* ==============================
+   GLOBAL LAYOUT
+================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1;
+}
+
+/* ==============================
+   HEADER
+================================ */
+
+.evently-header {
+  width: 100%;
+  height: 78px;
+  background: #171c2f;
+  color: #ffffff;
+  position: relative;
+  z-index: 100;
+}
+
+.header-container {
+  width: 100%;
+  max-width: 1560px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Logo */
+
+.header-logo,
+.footer-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 24px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.logo-icon {
+  width: 45px;
+  height: 45px;
+  background: #ff7514;
+  color: #171c2f;
+  border-radius: 11px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Desktop Navigation */
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.nav-link {
+  height: 78px;
+  display: flex;
+  align-items: center;
+
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 600;
+
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+  color: #ff7514;
+}
+
+.nav-link.active {
+  border-bottom-color: #ff7514;
+}
+
+/* Desktop Authentication */
+
+.desktop-auth {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.login-link {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.login-link:hover {
+  color: #ff7514;
+}
+
+.register-button {
+  background: #ff7514;
+  color: #171c2f;
+  text-decoration: none;
+
+  padding: 13px 23px;
+  border-radius: 11px;
+
+  font-size: 16px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.register-button:hover,
+.mobile-register-button:hover {
+  background: #e96308;
+}
+
+/* Hamburger */
+
+.hamburger-button {
+  display: none;
+  width: 50px;
+  height: 50px;
+
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 11px;
+  background: #252c42;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* ==============================
+   MOBILE DRAWER
+================================ */
+
+.mobile-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 200;
+
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.mobile-overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.mobile-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+
+  width: 340px;
+  max-width: 85%;
+  height: 100vh;
+
+  background: #171c2f;
+  color: #ffffff;
+
+  padding: 20px 24px;
+  z-index: 201;
+
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+
+  overflow-y: auto;
+}
+
+.mobile-drawer.open {
+  transform: translateX(0);
+}
+
+/* Drawer Header */
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 40px;
+}
+
+.drawer-header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.drawer-close {
+  width: 50px;
+  height: 50px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #252c42;
+  color: #ffffff;
+  border: none;
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+/* Mobile Navigation */
+
+.mobile-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobile-nav-link {
+  width: 100%;
+  padding: 17px 20px;
+
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 600;
+
+  border-radius: 11px;
+  transition: background 0.2s ease;
+}
+
+.mobile-nav-link:hover,
+.mobile-nav-link.active {
+  background: #252c42;
+}
+
+/* Mobile Authentication */
+
+.mobile-auth {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #30364a;
+}
+
+.mobile-login-button,
+.mobile-register-button {
+  width: 100%;
+  padding: 16px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 11px;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 600;
+
+  transition: background 0.2s ease;
+}
+
+.mobile-login-button {
+  background: #252c42;
+  color: #ffffff;
+}
+
+.mobile-login-button:hover {
+  background: #303950;
+}
+
+.mobile-register-button {
+  background: #ff7514;
+  color: #171c2f;
+}
+
+/* ==============================
+   FOOTER
+================================ */
+
+.evently-footer {
+  width: 100%;
+  min-height: 118px;
+  background: #171c2f;
+  color: #ffffff;
+
+  display: flex;
+  align-items: center;
+}
+
+.footer-container {
+  width: 100%;
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 24px 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Footer Brand */
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.footer-logo {
+  font-size: 21px;
+}
+
+.footer-brand p {
+  margin: 0;
+  font-size: 15px;
+  color: #e2e8f0;
+}
+
+/* Footer Right */
+
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.footer-nav {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.footer-nav a {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.footer-nav a:hover {
+  color: #ff7514;
+}
+
+.copyright {
+  margin: 0;
+  font-size: 15px;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+/* ==============================
+   RESPONSIVE DESIGN
+================================ */
+
+@media (max-width: 768px) {
+  /* Header */
+
+  .evently-header {
+    height: 74px;
+  }
+
+  .header-container {
+    padding: 0 16px;
+  }
+
+  .header-logo {
+    font-size: 23px;
+  }
+
+  .logo-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .desktop-nav,
+  .desktop-auth {
+    display: none;
+  }
+
+  .hamburger-button {
+    display: flex;
+  }
+
+  /* Footer */
+
+  .evently-footer {
+    min-height: auto;
+  }
+
+  .footer-container {
+    padding: 28px 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 25px;
+  }
+
+  .footer-brand {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-right {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .footer-nav {
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobile-drawer {
+    width: 300px;
+    padding: 18px;
+  }
+
+  .footer-brand {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+6. Update App.jsx
+Use the Layout component as a parent route. Your pages will automatically get the same header and footer.
+
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+
+import Layout from "./components/Layout";
+import Home from "./pages/Home";
+
+// Import your other pages when available
+// import ExploreEvents from "./pages/ExploreEvents";
+// import MyBookings from "./pages/MyBookings";
+// import Login from "./pages/Login";
+// import Register from "./pages/Register";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+
+          {/* Add your pages here */}
+          {/* <Route path="/events" element={<ExploreEvents />} /> */}
+          {/* <Route path="/my-bookings" element={<MyBookings />} /> */}
+          {/* <Route path="/login" element={<Login />} /> */}
+          {/* <Route path="/register" element={<Register />} /> */}
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
+7. Check your main.jsx
+Make sure your CSS is imported:
+
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import "./index.css";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+8. Expected responsive result
+Evently
+Home
+
+Explore Events
+
+My Bookings
+
+Login
+
+Register
+
+Evently
+Event Ticket Booking System
+
+Explore Events　 My Bookings　 © 2026 Evently
+
+Desktop: header and footer
+Evently
+Menu
+Home
+
+Explore Events
+
+My Bookings
+
+Login
+
+Register
+
+Mobile: hamburger and open navigation drawer
+Important: The /events, /my-bookings, /login and /register routes are placeholders until you add those pages. The header and footer themselves are reusable and don't require any backend API calls.
+
+Run your frontend:
+
+npm run dev
+
+You can now use the same Layout for all Evently pages without writing the header and footer again.
+
+
+code(2).html
+HTML
+give code
+I’ve converted your uploaded code(2).html into a React home page for Evently. This version keeps the same dark navy and orange design, event cards, search bar, category buttons, advanced filters, empty state and footer/header structure.
+
+It also connects to your existing backend endpoint GET /api/upcoming instead of relying on the six static HTML cards. I’m using your existing Header.jsx and Footer.jsx components so you don't have to duplicate them.
+
+1. src/pages/Home.jsx
+This assumes you already have src/services/api.js configured with base URL http://localhost:8003/api and that Layout.jsx renders the shared header and footer.
+
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Search,
+  MapPin,
+  CalendarDays,
+  Ticket,
+  SlidersHorizontal,
+  RotateCcw,
+  CalendarX,
+} from "lucide-react";
+
+import api from "../services/api";
+
+const categories = [
+  "All",
+  "Concert",
+  "Conference",
+  "Sports",
+  "Theatre",
+  "Workshop",
+  "Technology",
+];
+
+const categoryImages = {
+  concert:
+    "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=900",
+  conference:
+    "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=900",
+  sports:
+    "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=900",
+  theatre:
+    "https://images.unsplash.com/photo-1503095396549-807759245b35?w=900",
+  workshop:
+    "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=900",
+  technology:
+    "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=900",
+};
+
+const getCategory = (category) => {
+  if (!category) return "";
+  return category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
+};
+
+const getEventStatus = (event) => {
+  const seats = Number(event.availableSeats ?? 0);
+  const eventDate = new Date(event.date);
+
+  if (seats <= 0) return "Sold Out";
+  if (!Number.isNaN(eventDate.getTime()) && eventDate < new Date()) {
+    return "Event Started";
+  }
+
+  return "Available";
+};
+
+const formatDate = (date) => {
+  if (!date) return "Date not available";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Date not available";
+  }
+
+  return parsedDate.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+const formatPrice = (price) => {
+  return `$${Number(price || 0).toFixed(2)}`;
+};
+
+function Home() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Search filters
+  const [searchName, setSearchName] = useState("");
+  const [searchCategory, setSearchCategory] = useState("All");
+  const [searchVenue, setSearchVenue] = useState("All");
+
+  // Advanced filters
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [showFilters, setShowFilters] = useState(true);
+
+  // Fetch events from backend
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await api.get("/upcoming");
+
+        setEvents(response.data.data || []);
+      } catch (err) {
+        console.error("Failed to fetch events:", err);
+        setError(
+          err.response?.data?.message ||
+            "Unable to load events. Please try again."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, []);
+
+  // Get unique venues from backend events
+  const venues = useMemo(() => {
+    return [
+      ...new Set(events.map((event) => event.venue).filter(Boolean)),
+    ];
+  }, [events]);
+
+  // Filter events
+  const filteredEvents = useMemo(() => {
+    return events.filter((event) => {
+      const name = (event.name || "").toLowerCase();
+      const venue = event.venue || "";
+      const category = getCategory(event.category);
+      const price = Number(event.ticketPrice || 0);
+
+      const eventDate = event.date
+        ? new Date(event.date).toISOString().slice(0, 10)
+        : "";
+
+      const matchesName = name.includes(searchName.trim().toLowerCase());
+
+      const matchesCategory =
+        searchCategory === "All" || category === searchCategory;
+
+      const matchesVenue =
+        searchVenue === "All" || venue === searchVenue;
+
+      const matchesFromDate = !dateFrom || eventDate >= dateFrom;
+      const matchesToDate = !dateTo || eventDate <= dateTo;
+
+      const matchesMinPrice =
+        minPrice === "" || price >= Number(minPrice);
+
+      const matchesMaxPrice =
+        maxPrice === "" || price <= Number(maxPrice);
+
+      return (
+        matchesName &&
+        matchesCategory &&
+        matchesVenue &&
+        matchesFromDate &&
+        matchesToDate &&
+        matchesMinPrice &&
+        matchesMaxPrice
+      );
+    });
+  }, [
+    events,
+    searchName,
+    searchCategory,
+    searchVenue,
+    dateFrom,
+    dateTo,
+    minPrice,
+    maxPrice,
+  ]);
+
+  const resetFilters = () => {
+    setSearchName("");
+    setSearchCategory("All");
+    setSearchVenue("All");
+    setDateFrom("");
+    setDateTo("");
+    setMinPrice("");
+    setMaxPrice("");
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+
+    document.getElementById("upcoming-events")?.scrollIntoView({
+      behavior: "smooth",
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#1E293B]">
+
+      {/* ================= HERO SECTION ================= */}
+
+      <section className="relative overflow-hidden bg-[#171C2F] text-white">
+        <img
+          src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=1800"
+          alt="Concert audience at an outdoor event"
+          className="absolute inset-0 h-full w-full object-cover opacity-35"
+        />
+
+        <div className="absolute inset-0 bg-[#171C2F]/75" />
+
+        <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-6 py-16 text-center md:py-20">
+
+          <div className="flex max-w-2xl flex-col gap-4">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+              Discover Events. Create Memories.
+            </h1>
+
+            <p className="text-sm leading-7 text-[#DDE1FC] md:text-base">
+              Explore concerts, tech conferences, live theatre, sports,
+              and hands-on workshops across top venues—with instant
+              seat reservation.
+            </p>
+          </div>
+
+          {/* Search Form */}
+
+          <form
+            onSubmit={handleSearch}
+            className="grid w-full max-w-5xl grid-cols-1 items-center gap-3 rounded-xl bg-white p-3 text-[#1E293B] shadow-xl md:grid-cols-12"
+          >
+            <div className="relative md:col-span-5">
+              <Search
+                size={19}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]"
+              />
+
+              <input
+                type="search"
+                placeholder="Search by event name..."
+                value={searchName}
+                onChange={(e) => setSearchName(e.target.value)}
+                className="w-full rounded-lg border-0 bg-[#F1F5F9] py-3 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-[#171C2F]"
+              />
+            </div>
+
+            <div className="relative md:col-span-3">
+              <select
+                value={searchCategory}
+                onChange={(e) => setSearchCategory(e.target.value)}
+                className="w-full rounded-lg border-0 bg-[#F1F5F9] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#171C2F]"
+              >
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category === "All" ? "All Categories" : category}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="relative md:col-span-2">
+              <select
+                value={searchVenue}
+                onChange={(e) => setSearchVenue(e.target.value)}
+                className="w-full rounded-lg border-0 bg-[#F1F5F9] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#171C2F]"
+              >
+                <option value="All">All Venues</option>
+
+                {venues.map((venue) => (
+                  <option key={venue} value={venue}>
+                    {venue}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <button
+                type="submit"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F97316] px-4 py-3 text-sm font-semibold text-[#171C2F] transition hover:bg-[#EC6A06]"
+              >
+                <Search size={17} />
+                Search
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      {/* ================= FILTER SECTION ================= */}
+
+      <section className="mx-auto max-w-7xl px-6 pb-4 pt-8">
+
+        <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+
+          {/* Category Pills */}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setSearchCategory(category)}
+                className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                  searchCategory === category
+                    ? "border-[#171C2F] bg-[#171C2F] text-white"
+                    : "border-[#E2E8F0] bg-white text-[#1E293B] hover:bg-[#F1F5F9]"
+                }`}
+              >
+                {category === "All" ? "All Events" : category}
+              </button>
+            ))}
+          </div>
+
+          {/* Filter Toggle */}
+
+          <button
+            type="button"
+            onClick={() => setShowFilters((prev) => !prev)}
+            aria-expanded={showFilters}
+            className="flex items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-4 py-2.5 text-sm font-semibold transition hover:bg-[#F1F5F9]"
+          >
+            <SlidersHorizontal size={18} />
+            Filters
+          </button>
+        </div>
+
+        {/* Advanced Filters */}
+
+        {showFilters && (
+          <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+
+            <label className="flex flex-col gap-2">
+              <span className="text-xs font-semibold">From Date</span>
+
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm outline-none focus:border-[#171C2F]"
+              />
+            </label>
+
+            <label className="flex flex-col gap-2">
+              <span className="text-xs font-semibold">To Date</span>
+
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm outline-none focus:border-[#171C2F]"
+              />
+            </label>
+
+            <label className="flex flex-col gap-2">
+              <span className="text-xs font-semibold">Min Price ($)</span>
+
+              <input
+                type="number"
+                min="0"
+                placeholder="0"
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm outline-none focus:border-[#171C2F]"
+              />
+            </label>
+
+            <label className="flex flex-col gap-2">
+              <span className="text-xs font-semibold">Max Price ($)</span>
+
+              <input
+                type="number"
+                min="0"
+                placeholder="300"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-sm outline-none focus:border-[#171C2F]"
+              />
+            </label>
+
+            <div className="flex items-end">
+              <button
+                onClick={resetFilters}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F1F5F9] px-4 py-2.5 text-sm font-semibold transition hover:bg-[#E2E8F0]"
+              >
+                <RotateCcw size={16} />
+                Reset Filters
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* ================= UPCOMING EVENTS ================= */}
+
+      <section
+        id="upcoming-events"
+        className="mx-auto max-w-7xl px-6 py-8 pb-16"
+      >
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+              Upcoming Events
+            </h2>
+
+            <p className="mt-1 text-sm text-[#64748B]">
+              Curated live experiences ready for instant booking.
+            </p>
+          </div>
+
+          <span className="text-sm font-semibold text-[#64748B]">
+            Showing {filteredEvents.length}{" "}
+            {filteredEvents.length === 1 ? "event" : "events"}
+          </span>
+        </div>
+
+        {/* Loading */}
+
+        {loading && (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="h-96 animate-pulse rounded-xl bg-[#E2E8F0]"
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Error */}
+
+        {!loading && error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
+            <p className="font-semibold text-red-700">{error}</p>
+
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 rounded-lg bg-[#171C2F] px-5 py-2 text-sm font-semibold text-white"
+            >
+              Try Again
+            </button>
+          </div>
+        )}
+
+        {/* Event Cards */}
+
+        {!loading && !error && filteredEvents.length > 0 && (
+          <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+
+            {filteredEvents.map((event) => {
+              const status = getEventStatus(event);
+              const category = (event.category || "").toLowerCase();
+
+              const image =
+                event.image ||
+                categoryImages[category] ||
+                categoryImages.conference;
+
+              const seats = Number(event.availableSeats || 0);
+
+              return (
+                <article
+                  key={event._id}
+                  className="flex h-full flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
+                  {/* Event Image */}
+
+                  <div className="relative aspect-[16/10] overflow-hidden bg-[#F1F5F9]">
+                    <img
+                      src={image}
+                      alt={event.name}
+                      className="h-full w-full object-cover"
+                    />
+
+                    <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#1E293B] shadow">
+                      {getCategory(event.category)}
+                    </span>
+
+                    <span
+                      className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${
+                        status === "Available"
+                          ? "bg-green-100 text-green-800"
+                          : status === "Sold Out"
+                          ? "bg-red-100 text-red-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {status}
+                    </span>
+                  </div>
+
+                  {/* Event Information */}
+
+                  <div className="flex flex-1 flex-col gap-4 p-5">
+
+                    <div>
+                      <h3 className="text-lg font-semibold text-[#1E293B]">
+                        {event.name}
+                      </h3>
+
+                      <p className="mt-2 flex items-center gap-2 text-sm text-[#64748B]">
+                        <CalendarDays size={16} />
+                        {formatDate(event.date)}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-sm text-[#64748B]">
+                      <MapPin size={17} className="shrink-0" />
+                      <span>{event.venue || "Venue not available"}</span>
+                    </div>
+
+                    <div className="mt-auto flex items-center justify-between border-t border-[#E2E8F0] pt-4">
+                      <div>
+                        <span className="block text-xs text-[#64748B]">
+                          Ticket Price
+                        </span>
+
+                        <span className="text-lg font-bold text-[#1E293B]">
+                          {formatPrice(event.ticketPrice)}
+                        </span>
+                      </div>
+
+                      <div className="text-right">
+                        <span className="block text-xs text-[#64748B]">
+                          Available Seats
+                        </span>
+
+                        <span
+                          className={`text-xs font-semibold ${
+                            seats > 0 ? "text-green-700" : "text-red-600"
+                          }`}
+                        >
+                          {seats} seats left
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card Actions */}
+
+                    <div className="grid grid-cols-2 gap-2 pt-2">
+                      <Link
+                        to={`/events/${event._id}`}
+                        className="flex items-center justify-center rounded-lg border border-[#CBD5E1] px-3 py-2.5 text-center text-sm font-semibold text-[#1E293B] transition hover:bg-[#F1F5F9]"
+                      >
+                        View Details
+                      </Link>
+
+                      {status === "Available" ? (
+                        <Link
+                          to={`/events/${event._id}`}
+                          className="flex items-center justify-center gap-1 rounded-lg bg-[#F97316] px-3 py-2.5 text-center text-sm font-semibold text-[#171C2F] transition hover:bg-[#EC6A06]"
+                        >
+                          <Ticket size={16} />
+                          Book Tickets
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          className="cursor-not-allowed rounded-lg bg-[#E2E8F0] px-3 py-2.5 text-sm font-semibold text-[#64748B]"
+                        >
+                          {status}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Empty State */}
+
+        {!loading && !error && filteredEvents.length === 0 && (
+          <div className="flex flex-col items-center gap-4 rounded-xl border border-[#E2E8F0] bg-white px-6 py-14 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F1F5F9] text-[#64748B]">
+              <CalendarX size={28} />
+            </div>
+
+            <div>
+              <h3 className="text-xl font-bold">
+                No events match your filters
+              </h3>
+
+              <p className="mt-2 max-w-md text-sm text-[#64748B]">
+                Try adjusting your category, venue, date range, or price
+                limits to see more upcoming events.
+              </p>
+            </div>
+
+            <button
+              onClick={resetFilters}
+              className="rounded-lg bg-[#171C2F] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#252C42]"
+            >
+              Clear All Filters
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default Home;
+
+2. src/services/api.js
+If you already created this file, keep your existing version. Otherwise:
+
+import axios from "axios";
+
+const api = axios.create({
+  baseURL: "http://localhost:8003/api",
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  return config;
+});
+
+export default api;
+
+3. Update App.jsx
+Keep the shared header and footer in Layout.jsx. Add the home page and your event details page as child routes.
+
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+
+import Layout from "./components/Layout";
+import Home from "./pages/Home";
+import EventDetails from "./pages/EventDetails";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/events/:id" element={<EventDetails />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
+
+If you haven't created EventDetails.jsx yet, temporarily remove that import and route until the page is ready.
+
+4. Backend integration
+Your existing backend should return events from:
+
+GET http://localhost:8003/api/upcoming
+Expected response structure:
+
+{
+  "success": true,
+  "count": 2,
+  "data": [
+    {
+      "_id": "EVENT_MONGODB_ID",
+      "name": "Midnight Horizon Live Tour",
+      "venue": "Shoreline Amphitheatre",
+      "category": "concert",
+      "date": "2027-05-16T19:30:00.000Z",
+      "ticketPrice": 65,
+      "availableSeats": 48
+    }
+  ]
+}
+
+The example response is illustrative; your actual event data will come from MongoDB.
+
+5. Run the project
+Open two terminals.
+
+Terminal 1 – Backend
+
+cd backend
+npm run dev
+
+Terminal 2 – Frontend
+
+cd frontend
+npm run dev
+
+Open http://localhost:5173.
+
+Important integration notes:
+
+Your HTML supports Concert, Conference, Sports, Theatre, Workshop and Technology categories. Your backend event schema must support all six if you want to create events in every category.
+
+The UI uses $ because that's what your uploaded HTML uses. Change formatPrice() if your backend stores prices in INR.
+
+Event images use category-based fallback images because your current event schema doesn't include an image field.
+
+Booking is not submitted from this home page; the Book Tickets button navigates to the event details page.
+
+The React conversion follows the uploaded HTML's search, category, venue, date, price, reset and empty-state behavior. 
+code(2).html
+ 
+code(2).html
+
+give servives code
+For your Evently React frontend, create a services folder containing these files. They will connect your React pages to your existing Node.js backend running on port 8003.
+
+1. Folder structure
+src/
+└── services/
+    ├── api.js
+    ├── authService.js
+    ├── eventService.js
+    └── bookingService.js
+2. api.js – Axios configuration
+This is the common Axios instance used by all services.
+
+import axios from "axios";
+
+const api = axios.create({
+  baseURL: "http://localhost:8003/api",
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+// Automatically attach JWT token
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+export default api;
+
+3. authService.js – Authentication APIs
+Handles registration and login.
+
+import api from "./api";
+
+export const registerUser = async (userData) => {
+  const response = await api.post("/auth/register", userData);
+  return response.data;
+};
+
+export const loginUser = async (credentials) => {
+  const response = await api.post("/auth/login", credentials);
+
+  if (response.data.success && response.data.token) {
+    localStorage.setItem("token", response.data.token);
+    localStorage.setItem(
+      "user",
+      JSON.stringify(response.data.user)
+    );
+  }
+
+  return response.data;
+};
+
+export const logoutUser = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+};
+
+export const getCurrentUser = () => {
+  const user = localStorage.getItem("user");
+  return user ? JSON.parse(user) : null;
+};
+
+export const isAuthenticated = () => {
+  return !!localStorage.getItem("token");
+};
+
+4. eventService.js – Event APIs
+Handles fetching, searching and retrieving event details.
+
+import api from "./api";
+
+// Get all upcoming events
+export const getUpcomingEvents = async () => {
+  const response = await api.get("/upcoming");
+  return response.data;
+};
+
+// Search events
+export const searchEvents = async (searchParams) => {
+  const response = await api.get("/search", {
+    params: searchParams,
+  });
+
+  return response.data;
+};
+
+// Get event by ID
+export const getEventById = async (eventId) => {
+  const response = await api.get(`/${eventId}`);
+  return response.data;
+};
+
+// Get all events (protected endpoint)
+export const getAllEvents = async () => {
+  const response = await api.get("/events");
+  return response.data;
+};
+
+5. bookingService.js – Booking APIs
+Handles creating bookings and retrieving bookings.
+
+import api from "./api";
+
+// Create a booking
+export const createBooking = async (bookingData) => {
+  const response = await api.post("/bookings", bookingData);
+  return response.data;
+};
+
+// Get logged-in user's bookings
+export const getMyBookings = async () => {
+  const response = await api.get("/bookings/my-bookings");
+  return response.data;
+};
+
+// Cancel booking
+export const cancelBooking = async (bookingId) => {
+  const response = await api.patch(
+    `/bookings/${bookingId}/cancel`
+  );
+
+  return response.data;
+};
+
+Check these two booking routes
+Your existing backend has POST /api/bookings. I haven't verified that it has GET /api/bookings/my-bookings or PATCH /api/bookings/:id/cancel. Add those routes to your backend before using the corresponding service functions.
+
+6. How to use services in Home.jsx
+Instead of directly writing Axios requests inside useEffect, import your event service.
+
+import { useEffect, useState } from "react";
+import { getUpcomingEvents } from "../services/eventService";
+
+function Home() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const response = await getUpcomingEvents();
+        setEvents(response.data || []);
+      } catch (error) {
+        setError(
+          error.response?.data?.message || "Failed to fetch events"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, []);
+
+  return (
+    <div>
+      {loading && <p>Loading events...</p>}
+      {error && <p>{error}</p>}
+
+      {events.map((event) => (
+        <div key={event._id}>
+          <h2>{event.name}</h2>
+          <p>{event.venue}</p>
+          <p>${event.ticketPrice}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default Home;
+
+7. How to use booking service
+import { createBooking } from "../services/bookingService";
+
+const handleBooking = async (eventId, tickets) => {
+  try {
+    const response = await createBooking({
+      eventId,
+      tickets: Number(tickets),
+    });
+
+    alert(response.message || "Booking successful!");
+  } catch (error) {
+    alert(
+      error.response?.data?.message || "Booking failed"
+    );
+  }
+};
+
+API summary
+Service
+
+Method
+
+Endpoint
+
+Register
+
+POST
+
+/auth/register
+
+Login
+
+POST
+
+/auth/login
+
+Upcoming events
+
+GET
+
+/upcoming
+
+Search events
+
+GET
+
+/search
+
+Event details
+
+GET
+
+/:id
+
+All events
+
+GET
+
+/events
+
+Create booking
+
+POST
+
+/bookings
+
+My bookings
+
+GET
+
+/bookings/my-bookings*
+
+Cancel booking
+
+PATCH
+
+/bookings/:id/cancel*
+
+*Requires the corresponding backend routes to exist.
+
+Important: Keep your backend route definitions as they are. The frontend service functions should match your actual route paths, not the other way around.
+
+Unable to load events. Please try again
+what should i paste
+
+This error means your React frontend is unable to fetch events from your backend. Let's debug it step by step.
+
+First, paste these files here so I can identify the exact issue.
+
+1. Backend files (most important)
+backend/app.js – route mounting and CORS configuration.
+
+backend/routes/event.routes.js – event routes.
+
+backend/controller/event.controller.js – event controller.
+
+backend/models/event.model.js – event schema.
+
+2. Frontend files
+frontend/src/services/api.js
+
+frontend/src/services/eventService.js
+
+3. Also share the errors
+Open your browser:
+
+Press F12.
+
+Go to the Console tab and copy the red error.
+
+Go to Network → Fetch/XHR.
+
+Refresh your website.
+
+Click the failed /upcoming request and share its Status Code and Response.
+
+Quick check
+Open this URL directly in your browser:
+
+http://localhost:8003/api/upcoming
+
+Tell me what happens:
+
+Does it return JSON containing events?
+
+Does it show Cannot GET /api/upcoming?
+
+Does it show a connection error?
+
+Start by pasting app.js, event.routes.js, and event.controller.js. I'll check your existing backend and give you corrected code without unnecessarily changing your route structure.
+
+import express from "express"
+import cors from "cors"
+
+import authRoutes from "./routes/auth.routes.js"
+import eventRoutes from "./routes/event.routes.js"
+import bookingRoutes from "./routes/booking.routes.js"
+
+const app = express()
+
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+app.use(express.json())
+
+app.use("/api/auth", authRoutes)
+app.use("/api/event", eventRoutes)
+app.use("/api/booking", bookingRoutes)
+
+app.get("/", (req,res) => {
+    res.status(200).json({
+        sucess: true,
+        message: "Event Ticket Booking API is running"
+    })
+})
+
+app.use((req, res) => {
+    res.status(404).json({
+        sucess: false,
+        message: "Route not found"
+    })
+})
+
+export default app
+<files>
+<file name="backend\src\routes\event.routes.js">
+<![CDATA[
+// add, view, search, event:id, delete:id
+import express from "express";
+import isAdmin from "../middleware/admin.middleware.js";
+import protectRoute from "../middleware/auth.middleware.js";
+import { addEvent, addSeats, deleteEvent, getEventById, getUpcomingEvents, searchEvents, updateEvent, viewEvent } from "../controller/event.controller.js";
+
+const router = express.Router();
+
+router.get("/", protectRoute, viewEvent);
+router.get("/upcoming", getUpcomingEvents);
+router.get("/search", searchEvents);
+router.get("/:id", getEventById);
+
+
+router.post("/", protectRoute, isAdmin, addEvent)
+router.put("/:id", protectRoute, isAdmin, updateEvent)
+router.delete("/:id", protectRoute, isAdmin, deleteEvent)
+router.patch("/:id/seats", protectRoute, isAdmin, addSeats)
+
+export default router
+]]>
+</file>
+<file name="backend\src\models\event.model.js">
+<![CDATA[
+import mongoose from 'mongoose'
+
+const eventSchema = new mongoose.Schema(
+    {
+        eventCode: {
+            type: String,
+            required: [true, "Event code is required"],
+            unique: true,
+            trim: true,
+            uppercase: true
+        },
+        name: {
+            type: String,
+            required: [true, "Event name is required"],
+            trim: true
+        },
+        venue: {
+            type: String,
+            required: [true, "Event venue is required"],
+            trim: true
+        },
+        category: {
+            type: String,
+            required: [true, "Event category is required"],
+            enum: ["concert", "conference", "sports", "theatre"],
+            lowercase: true
+        },
+        date: {
+            type: Date,
+            required: [true, "Event date and time are required"]
+        },
+        ticketPrice: {
+            type: Number,
+            required: [true, "Ticket price is required"],
+            min: [0, "Ticket price cannot be negative"]
+        },
+        availableSeats: {
+            type: Number,
+            required: [true, "Available seats are required"],
+            min: [0, "Available seats cannot be negative"],
+            validate: {
+                validator: Number.isInteger,
+                message: "Available seats must be whole number"
+            }
+        }
+    },
+    {
+        timestamps: true
+    }
+)
+
+const Event = mongoose.model("Event", eventSchema);
+export default Event;
+]]>
+</file>
+<file name="backend\src\controller\event.controller.js">
+<![CDATA[
+import Event from "../models/event.model.js"
+
+export const addEvent = async (req, res) => {
+    try {
+        const { eventCode, name, venue, category, date, ticketPrice, availableSeats } = req.body
+
+        if (!eventCode || !name || !venue || !category || !date || ticketPrice === undefined || availableSeats === undefined) {
+            return res.status(400).json({
+                success: false,
+                message: "All fields are required"
+            })
+        }
+
+        const existingEvent = await Event.findOne({ eventCode: eventCode.toUpperCase() })
+
+        if (existingEvent) {
+            return res.status(409).json({
+                success: false,
+                message: "Event already exist"
+            })
+        }
+
+        const event = await Event.create({
+            eventCode,
+            name,
+            venue,
+            category,
+            date,
+            ticketPrice,
+            availableSeats
+        })
+
+        return res.status(201).json({
+            success: true,
+            message: "Event created Successfully",
+            data: event
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+
+export const viewEvent = async (req, res) => {
+    try {
+        const events = await Event.find().sort({ date: 1 });
+
+        return res.status(200).json({
+            success: true,
+            count: events.length,
+            data: events
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+
+export const getUpcomingEvents = async (req, res) => {
+    try {
+        const events = await Event.find({
+            date: { $gte: new Date() },
+            availableSeats: { $gt: 0 },
+        }).sort({ date: 1 });
+
+        return res.status(200).json({
+            success: true,
+            count: events.length,
+            data: events,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+
+export const getEventById = async (req, res) => {
+    try {
+        const event = await Event.findById(req.params.id);
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found.",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            data: event,
+        });
+    } catch (error) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid event ID.",
+        });
+    }
+};
+
+
+export const searchEvents = async (req, res) => {
+    try {
+        const { keyword, category, venue } = req.query;
+
+        const filter = {};
+
+        if (keyword) {
+            filter.$or = [
+                { name: { $regex: keyword, $options: "i" } },
+                { venue: { $regex: keyword, $options: "i" } },
+                { eventCode: { $regex: keyword, $options: "i" } },
+            ];
+        }
+
+        if (category) {
+            filter.category = category.toLowerCase();
+        }
+
+        if (venue) {
+            filter.venue = { $regex: venue, $options: "i" };
+        }
+
+        const events = await Event.find(filter).sort({ date: 1 });
+
+        return res.status(200).json({
+            success: true,
+            count: events.length,
+            data: events,
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+
+export const updateEvent = async (req, res) => {
+    try {
+        const allowedFields = ["name", "venue", "category", "date", "ticketPrice", "availableSeats"]
+
+        const updates = {}
+
+        allowedFields.forEach((field) => {
+            if (req.body[field] !== undefined) {
+                updates[field] = req.body[field];
+            }
+        });
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "No valid fields provided for update.",
+            });
+        }
+
+        const event = await Event.findByIdAndUpdate(
+            req.params.id,
+            { $set: updates },
+            {
+                new: true,
+                runValidators: true
+            }
+        )
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Event updated successfully",
+            data: event
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+
+export const deleteEvent = async (req, res) => {
+    try {
+        const event = await Event.findByIdAndDelete(req.params.id)
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Event deleted successfully"
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+
+export const addSeats = async (req, res) => {
+    try {
+        const { seats } = req.body
+
+        if(!Number.isInteger(seats) || seats <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Seats must be a positive integer"
+            })
+        }
+
+        const event = await Event.findByIdAndUpdate(
+            req.params.id,
+            {$inc: {availableSeats: seats}},
+            {new: true, runValidators: true}
+        )
+
+        if(!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: ${seats} seats added successfully,
+            data: event
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+]]>
+</file>
+</files>
+I found the issue! Your frontend API URLs do not match your backend route mounting.
+
+In your app.js, you have:
+
+app.use("/api/event", eventRoutes)
+
+But your frontend is requesting:
+
+api.get("/upcoming")
+
+That requests /api/upcoming, whereas your actual backend endpoint is:
+
+http://localhost:8003/api/event/upcoming
+
+You don't need to change your backend routes. Just correct your frontend services.
+
+1. Replace eventService.js
+frontend/src/services/eventService.js
+
+import api from "./api";
+
+// Get all upcoming events
+export const getUpcomingEvents = async () => {
+  const response = await api.get("/event/upcoming");
+  return response.data;
+};
+
+// Search events
+export const searchEvents = async (searchParams) => {
+  const response = await api.get("/event/search", {
+    params: searchParams,
+  });
+
+  return response.data;
+};
+
+// Get event by ID
+export const getEventById = async (eventId) => {
+  const response = await api.get(`/event/${eventId}`);
+  return response.data;
+};
+
+// Get all events (protected)
+export const getAllEvents = async () => {
+  const response = await api.get("/event/");
+  return response.data;
+};
+
+2. Update your Home.jsx
+Find this code:
+
+import api from "../services/api";
+
+Replace it with:
+
+import { getUpcomingEvents } from "../services/eventService";
+
+Then find your fetchEvents function and replace it with:
+
+const fetchEvents = async () => {
+  try {
+    setLoading(true);
+    setError("");
+
+    const response = await getUpcomingEvents();
+
+    setEvents(response.data || []);
+  } catch (err) {
+    console.error("Fetch Events Error:", err.response?.data || err);
+
+    setError(
+      err.response?.data?.message ||
+      "Unable to load events. Please try again."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
+Keep your existing useEffect:
+
+useEffect(() => {
+  fetchEvents();
+}, []);
+
+Make sure fetchEvents is declared inside your Home component before useEffect.
+
+3. Verify your API
+Start your backend and open this URL:
+
+Correct endpoint
+http://localhost:8003/api/event/upcoming
+You should get a response similar to:
+
+{
+  "success": true,
+  "count": 2,
+  "data": [
+    {
+      "_id": "event_id",
+      "name": "Midnight Horizon Live Tour",
+      "venue": "Shoreline Amphitheatre",
+      "category": "concert",
+      "ticketPrice": 65,
+      "availableSeats": 48
+    }
+  ]
+}
+
+4. Your correct API endpoints
+Feature
+
+Correct backend endpoint
+
+Register
+
+POST /api/auth/register
+
+Login
+
+POST /api/auth/login
+
+Upcoming events
+
+GET /api/event/upcoming
+
+Search events
+
+GET /api/event/search
+
+Event details
+
+GET /api/event/:id
+
+All events
+
+GET /api/event/
+
+Create booking
+
+POST /api/booking
+
+One more thing: Your event schema currently supports only four categories: concert, conference, sports and theatre. Workshop and Technology need to be added to the enum if you want to create events in those categories.
+
+First, make the URL changes and refresh your frontend. If it still fails, share the new browser Console error and Network response.
+
+
+code(3).html
+HTML
+
+code(4).html
+HTML
+give code in reactjs
+Your backend is already configured correctly. The issue is the API URL. Below is the corrected ReactJS code using your existing backend routes.
+
+1. src/services/api.js
+import axios from "axios";
+
+const api = axios.create({
+  baseURL: "http://localhost:8003/api",
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+export default api;
+
+2. src/services/eventService.js
+Your backend uses /api/event, not /api.
+
+import api from "./api";
+
+// Get upcoming events
+export const getUpcomingEvents = async () => {
+  const response = await api.get("/event/upcoming");
+  return response.data;
+};
+
+// Search events
+export const searchEvents = async (params) => {
+  const response = await api.get("/event/search", { params });
+  return response.data;
+};
+
+// Get event by ID
+export const getEventById = async (id) => {
+  const response = await api.get(`/event/${id}`);
+  return response.data;
+};
+
+// Get all events (requires login)
+export const getAllEvents = async () => {
+  const response = await api.get("/event/");
+  return response.data;
+};
+
+3. src/pages/Home.jsx
+Here is the React component to fetch and display your events.
+
+import { useEffect, useState } from "react";
+import { getUpcomingEvents } from "../services/eventService";
+
+function Home() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchEvents = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getUpcomingEvents();
+
+      setEvents(response.data || []);
+    } catch (err) {
+      console.error("Event API Error:", err.response?.data || err);
+
+      setError(
+        err.response?.data?.message ||
+        "Unable to load events. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-gray-50 px-6 py-10">
+      <div className="mx-auto max-w-7xl">
+
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Upcoming Events
+          </h1>
+          <p className="mt-2 text-gray-500">
+            Discover and book your favourite events.
+          </p>
+        </div>
+
+        {loading && (
+          <p className="text-center text-gray-500">
+            Loading events...
+          </p>
+        )}
+
+        {error && (
+          <div className="rounded-lg bg-red-50 p-4 text-center text-red-600">
+            {error}
+
+            <button
+              onClick={fetchEvents}
+              className="ml-3 font-semibold underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && events.length === 0 && (
+          <div className="rounded-lg bg-white p-10 text-center shadow">
+            <h2 className="text-xl font-semibold">
+              No upcoming events
+            </h2>
+            <p className="mt-2 text-gray-500">
+              Please check again later.
+            </p>
+          </div>
+        )}
+
+        {!loading && !error && events.length > 0 && (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => (
+              <div
+                key={event._id}
+                className="overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-lg"
+              >
+                <div className="p-5">
+
+                  <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold capitalize text-orange-700">
+                    {event.category}
+                  </span>
+
+                  <h2 className="mt-4 text-xl font-bold text-gray-900">
+                    {event.name}
+                  </h2>
+
+                  <p className="mt-3 text-sm text-gray-500">
+                    Venue: {event.venue}
+                  </p>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    Date: {new Date(event.date).toLocaleDateString()}
+                  </p>
+
+                  <div className="mt-5 flex items-center justify-between border-t pt-4">
+                    <div>
+                      <p className="text-xs text-gray-500">
+                        Ticket Price
+                      </p>
+                      <p className="text-lg font-bold text-gray-900">
+                        ${event.ticketPrice}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-xs text-gray-500">
+                        Available Seats
+                      </p>
+                      <p className="font-semibold text-green-600">
+                        {event.availableSeats}
+                      </p>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+export default Home;
+
+4. Verify the backend URL
+Start your backend and open:
+
+http://localhost:8003/api/event/upcoming
+
+If it returns JSON, your React component should be able to fetch the events.
+
+Important: Your getUpcomingEvents service must use /event/upcoming. Do not use /upcoming, because your app.js mounts event routes at /api/event.
+
+If the page still shows an error, share the browser Console error and the Network response for /event/upcoming.
+
+give prompt for event ticket booking system login, register
+Here’s a detailed prompt you can paste into Google Stitch, Lovable, Bolt, v0, or any AI UI generator to design the Login and Register pages for your Evently – Event Ticket Booking System.
+
+Prompt: Evently Login & Register UI
+Design a modern, premium, responsive authentication UI for an event ticket booking platform named Evently.
+
+Overall Design
+Create a clean, professional, modern event-booking website.
+
+Use a dark navy blue, white, and vibrant orange color palette.
+
+Primary navy: #101A35
+
+Accent orange: #F97316
+
+Background: #F8FAFC
+
+Use rounded cards, subtle shadows, smooth transitions, and modern typography.
+
+Use Lucide icons.
+
+Make the design fully responsive for desktop, tablet, and mobile.
+
+Maintain consistent branding across Login and Register pages.
+
+1. Login Page
+Create a split-screen login layout.
+
+Left Section:
+
+Large attractive event-themed visual showing a concert, music festival, or live event.
+
+Add a dark overlay with a heading:
+"Your Next Experience Starts Here"
+
+Supporting text:
+"Discover exciting events, book your tickets, and create unforgettable memories."
+
+Add a small Evently logo with an orange ticket icon.
+
+Right Section:
+
+Centered login form inside a clean white section.
+
+Heading: "Welcome Back!"
+
+Subtitle: "Log in to continue exploring amazing events."
+
+Email address input with mail icon.
+
+Password input with lock icon.
+
+Show/hide password toggle.
+
+Remember me checkbox.
+
+Forgot Password link.
+
+Full-width orange Login button.
+
+Divider with "OR CONTINUE WITH".
+
+Google login button with Google icon.
+
+Bottom text: "Don't have an account? Create Account"
+
+2. Register Page
+Use the same split-screen layout and branding as the Login page.
+
+Left Section:
+
+Attractive image of a live concert or people enjoying an event.
+
+Heading: "Be Part of Every Moment"
+
+Supporting text:
+"Join Evently and never miss the events you love."
+
+Right Section:
+
+Heading: "Create Your Account"
+
+Subtitle: "Sign up to discover and book amazing events."
+
+Full Name input with user icon.
+
+Email Address input with mail icon.
+
+Password input with lock icon.
+
+Confirm Password input with lock icon.
+
+Show/hide password toggles.
+
+Terms and Conditions checkbox with clickable links.
+
+Full-width orange "Create Account" button.
+
+Divider with "OR SIGN UP WITH".
+
+Google sign-up button.
+
+Bottom text: "Already have an account? Login"
+
+3. Interactive Behaviour
+Login and Register links should navigate between their respective pages.
+
+Password visibility toggles should work.
+
+Form inputs should have proper focus and validation states.
+
+Display clear inline error messages.
+
+Show loading state on submit buttons.
+
+Add success/error notification styling.
+
+Make all buttons and links interactive.
+
+4. Responsive Design
+Desktop: Split-screen layout with image occupying approximately 45% and form occupying 55%.
+
+Tablet: Maintain a balanced layout with reduced spacing.
+
+Mobile: Hide the large side image and show a compact Evently logo above the form.
+
+Forms should use full available width with comfortable padding.
+
+Ensure no horizontal scrolling.
+
+5. Important
+Generate separate Login and Register pages.
+
+Keep the same navbar-free authentication layout.
+
+Do not add unnecessary dashboard sections.
+
+Use reusable UI components and consistent spacing.
+
+The final result should look like a real production-ready event ticket booking platform, not a generic login template.
+
+Suggested React routes:
+
+/login – Login page
+
+/register – Register page
+
+Use the same navy-and-orange branding as the rest of Evently so the authentication pages feel like part of the same website.
+
+
+code(5).html
+HTML
+
+code(6).html
+HTML
+import { useEffect, useState } from "react";
+import { getUpcomingEvents } from "../../services/eventService";
+
+function Events() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchEvents = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getUpcomingEvents();
+
+      setEvents(response.data || []);
+    } catch (err) {
+      console.error("Event API Error:", err.response?.data || err);
+
+      setError(
+        err.response?.data?.message ||
+        "Unable to load events. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-gray-50 px-6 py-10">
+      <div className="mx-auto max-w-7xl">
+
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Upcoming Events
+          </h1>
+          <p className="mt-2 text-gray-500">
+            Discover and book your favourite events.
+          </p>
+        </div>
+
+        {loading && (
+          <p className="text-center text-gray-500">
+            Loading events...
+          </p>
+        )}
+
+        {error && (
+          <div className="rounded-lg bg-red-50 p-4 text-center text-red-600">
+            {error}
+
+            <button
+              onClick={fetchEvents}
+              className="ml-3 font-semibold underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && events.length === 0 && (
+          <div className="rounded-lg bg-white p-10 text-center shadow">
+            <h2 className="text-xl font-semibold">
+              No upcoming events
+            </h2>
+            <p className="mt-2 text-gray-500">
+              Please check again later.
+            </p>
+          </div>
+        )}
+
+        {!loading && !error && events.length > 0 && (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => (
+              <div
+                key={event._id}
+                className="overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-lg"
+              >
+                <div className="p-5">
+
+                  <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold capitalize text-orange-700">
+                    {event.category}
+                  </span>
+
+                  <h2 className="mt-4 text-xl font-bold text-gray-900">
+                    {event.name}
+                  </h2>
+
+                  <p className="mt-3 text-sm text-gray-500">
+                    Venue: {event.venue}
+                  </p>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    Date: {new Date(event.date).toLocaleDateString()}
+                  </p>
+
+                  <div className="mt-5 flex items-center justify-between border-t pt-4">
+                    <div>
+                      <p className="text-xs text-gray-500">
+                        Ticket Price
+                      </p>
+                      <p className="text-lg font-bold text-gray-900">
+                        ${event.ticketPrice}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-xs text-gray-500">
+                        Available Seats
+                      </p>
+                      <p className="font-semibold text-green-600">
+                        {event.availableSeats}
+                      </p>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+export default Events;
+
+make it clickable and if not login redirect to login page and if logged in give event detail page i've shared
+You can make each event card clickable and connect it to the Event Details page from your uploaded desktop and mobile designs.
+
+The flow will work like this:
+
+User clicks an event card.
+
+If the user is not logged in, redirect to /login.
+
+After login, redirect them to the event they originally selected.
+
+If already logged in, open /events/:id directly.
+
+The details page fetches the selected event from your backend using its ID.
+
+Your uploaded design includes the event banner, category, availability status, date, venue, available seats, event description, ticket quantity selector, and booking panel. We'll make the layout responsive so it works on desktop and mobile.
+
+1. Update Events.jsx
+Replace your current component with this version. The event cards now behave like clickable links, and unauthenticated users are sent to login with the selected event saved as the return destination.
+
+
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { getUpcomingEvents } from "../../services/eventService";
+
+function Events() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const navigate = useNavigate();
+
+  const fetchEvents = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getUpcomingEvents();
+      setEvents(response.data || []);
+    } catch (err) {
+      console.error("Event API Error:", err.response?.data || err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to load events. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  const handleEventClick = (eventId) => {
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken");
+
+    const eventPath = `/events/${eventId}`;
+
+    if (!token) {
+      navigate("/login", {
+        state: { from: eventPath },
+      });
+      return;
+    }
+
+    navigate(eventPath);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 px-6 py-10">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Upcoming Events
+          </h1>
+          <p className="mt-2 text-gray-500">
+            Discover and book your favourite events.
+          </p>
+        </div>
+
+        {loading && (
+          <p className="text-center text-gray-500">
+            Loading events...
+          </p>
+        )}
+
+        {error && (
+          <div className="rounded-lg bg-red-50 p-4 text-center text-red-600">
+            {error}
+            <button
+              onClick={fetchEvents}
+              className="ml-3 font-semibold underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && events.length === 0 && (
+          <div className="rounded-lg bg-white p-10 text-center shadow">
+            <h2 className="text-xl font-semibold">
+              No upcoming events
+            </h2>
+            <p className="mt-2 text-gray-500">
+              Please check again later.
+            </p>
+          </div>
+        )}
+
+        {!loading && !error && events.length > 0 && (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => (
+              <div
+                key={event._id}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleEventClick(event._id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleEventClick(event._id);
+                  }
+                }}
+                className="group cursor-pointer overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              >
+                <div className="flex h-44 items-center justify-center bg-gradient-to-br from-[#171C2F] to-[#303B60]">
+                  <span className="text-5xl text-orange-400">🎟️</span>
+                </div>
+
+                <div className="p-5">
+                  <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold capitalize text-orange-700">
+                    {event.category}
+                  </span>
+
+                  <h2 className="mt-4 text-xl font-bold text-gray-900 transition group-hover:text-orange-600">
+                    {event.name}
+                  </h2>
+
+                  <p className="mt-3 text-sm text-gray-500">
+                    📍 {event.venue}
+                  </p>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    📅 {new Date(event.date).toLocaleDateString()}
+                  </p>
+
+                  <div className="mt-5 flex items-center justify-between border-t pt-4">
+                    <div>
+                      <p className="text-xs text-gray-500">
+                        Ticket Price
+                      </p>
+                      <p className="text-lg font-bold text-gray-900">
+                        ₹{event.ticketPrice}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-xs text-gray-500">
+                        Available Seats
+                      </p>
+                      <p className="font-semibold text-green-600">
+                        {event.availableSeats}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="mt-4 text-sm font-semibold text-orange-600">
+                    View Event Details →
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default Events;
+
+2. Create EventDetails.jsx
+Create this file:
+
+src/pages/events/EventDetails.jsx
+
+This component fetches the selected event using getEventById() and follows the desktop/mobile layout from your uploaded designs.
+
+
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { getEventById } from "../../services/eventService";
+
+function EventDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  const [event, setEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [quantity, setQuantity] = useState(1);
+
+  useEffect(() => {
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken");
+
+    if (!token) {
+      navigate("/login", {
+        replace: true,
+        state: { from: `/events/${id}` },
+      });
+      return;
+    }
+
+    const fetchEvent = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await getEventById(id);
+        setEvent(response.data);
+      } catch (err) {
+        console.error("Event Details Error:", err.response?.data || err);
+        setError(
+          err.response?.data?.message ||
+          "Unable to load event details."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvent();
+  }, [id, navigate]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center text-gray-500">
+        Loading event details...
+      </div>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
+        <p className="text-red-600">
+          {error || "Event not found."}
+        </p>
+        <button
+          onClick={() => navigate("/events")}
+          className="rounded-lg bg-orange-500 px-5 py-2 text-white"
+        >
+          Back to Events
+        </button>
+      </div>
+    );
+  }
+
+  const isSoldOut = event.availableSeats <= 0;
+  const isStarted = new Date(event.date) < new Date();
+  const canBook = !isSoldOut && !isStarted;
+
+  const totalPrice = quantity * event.ticketPrice;
+
+  const formatDate = (date) =>
+    new Date(date).toLocaleString("en-IN", {
+      weekday: "short",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+  const handleBooking = () => {
+    // Booking API integration can be added here.
+    // The backend booking endpoint is POST /api/booking.
+    navigate("/my-bookings");
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#1E293B]">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+        {/* Back button */}
+        <button
+          onClick={() => navigate("/events")}
+          className="mb-6 flex items-center gap-2 text-sm font-semibold text-gray-500 transition hover:text-orange-600"
+        >
+          ← Back to Events
+        </button>
+
+        {/* Event Banner */}
+        <div className="mb-8 flex h-52 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#171C2F] to-[#38476B] sm:h-72 lg:h-96">
+          {event.imageUrl || event.image ? (
+            <img
+              src={event.imageUrl || event.image}
+              alt={event.name}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="text-center text-white">
+              <span className="text-6xl">🎟️</span>
+              <p className="mt-3 text-xl font-bold">{event.name}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+
+          {/* Event Information */}
+          <div className="flex flex-col gap-6 lg:col-span-8">
+
+            <div>
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold capitalize text-indigo-800">
+                  {event.category}
+                </span>
+
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    isSoldOut
+                      ? "bg-red-100 text-red-700"
+                      : isStarted
+                      ? "bg-amber-100 text-amber-700"
+                      : "bg-green-100 text-green-700"
+                  }`}
+                >
+                  {isSoldOut
+                    ? "Sold Out"
+                    : isStarted
+                    ? "Event Started"
+                    : "Available"}
+                </span>
+
+                {event.eventCode && (
+                  <span className="ml-auto font-mono text-xs text-gray-500">
+                    {event.eventCode}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-3xl font-bold text-[#171C2F] sm:text-4xl">
+                {event.name}
+              </h1>
+            </div>
+
+            {/* Event Metadata */}
+            <div className="grid grid-cols-1 gap-5 rounded-xl border border-gray-200 bg-white p-5 md:grid-cols-3">
+              <div>
+                <p className="mb-2 text-sm text-gray-500">📅 Date & Time</p>
+                <p className="font-semibold">{formatDate(event.date)}</p>
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm text-gray-500">📍 Venue</p>
+                <p className="font-semibold">{event.venue}</p>
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm text-gray-500">🎫 Available Seats</p>
+                <p className={`font-semibold ${isSoldOut ? "text-red-600" : "text-green-600"}`}>
+                  {event.availableSeats} seats left
+                </p>
+              </div>
+            </div>
+
+            {/* About Event */}
+            <section className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
+              <h2 className="mb-4 text-xl font-bold text-[#171C2F]">
+                About This Event
+              </h2>
+
+              <p className="leading-7 text-gray-600">
+                {event.description ||
+                  `Join us for ${event.name} at ${event.venue}. Don't miss this opportunity to be part of an amazing experience.`}
+              </p>
+            </section>
+          </div>
+
+          {/* Booking Panel */}
+          <aside className="lg:sticky lg:top-24 lg:col-span-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-md sm:p-6">
+
+              <div className="flex items-center justify-between border-b border-gray-200 pb-5">
+                <div>
+                  <p className="text-sm text-gray-500">Ticket Price</p>
+                  <p className="text-3xl font-bold text-[#171C2F]">
+                    ₹{event.ticketPrice}
+                  </p>
+                  <p className="text-xs text-gray-500">per ticket</p>
+                </div>
+
+                <span className="text-sm font-semibold text-green-600">
+                  {event.availableSeats} available
+                </span>
+              </div>
+
+              {/* Quantity */}
+              <div className="flex items-center justify-between py-6">
+                <div>
+                  <p className="font-semibold">Quantity</p>
+                  <p className="text-xs text-gray-500">
+                    Maximum 8 tickets per booking
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <button
+                    disabled={!canBook || quantity <= 1}
+                    onClick={() => setQuantity((q) => q - 1)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border disabled:opacity-40"
+                  >
+                    −
+                  </button>
+
+                  <span className="w-6 text-center font-bold">
+                    {quantity}
+                  </span>
+
+                  <button
+                    disabled={!canBook || quantity >= Math.min(8, event.availableSeats)}
+                    onClick={() => setQuantity((q) => q + 1)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Total */}
+              <div className="rounded-lg bg-gray-50 p-4">
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>{quantity} × ₹{event.ticketPrice}</span>
+                  <span>₹{totalPrice.toLocaleString("en-IN")}</span>
+                </div>
+
+                <div className="mt-3 flex justify-between border-t border-gray-200 pt-3 font-bold">
+                  <span>Total Price</span>
+                  <span className="text-xl text-orange-600">
+                    ₹{totalPrice.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                disabled={!canBook}
+                onClick={handleBooking}
+                className="mt-6 w-full rounded-lg bg-orange-500 px-5 py-3.5 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-gray-300"
+              >
+                {isSoldOut
+                  ? "Sold Out"
+                  : isStarted
+                  ? "Event Started"
+                  : "Book Tickets"}
+              </button>
+
+              {!canBook && (
+                <p className="mt-3 text-center text-sm text-red-600">
+                  Ticket booking is closed for this event.
+                </p>
+              )}
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default EventDetails;
+
+3. Add the event details route in App.jsx
+Import the component:
+
+import EventDetails from "./pages/events/EventDetails";
+
+Add this route inside your existing <Routes>:
+
+<Route path="/events/:id" element={<EventDetails />} />
+
+For example:
+
+<Routes>
+  <Route path="/" element={<Home />} />
+  <Route path="/events" element={<Events />} />
+  <Route path="/events/:id" element={<EventDetails />} />
+  <Route path="/login" element={<Login />} />
+  <Route path="/register" element={<Register />} />
+</Routes>
+
+Keep your existing BrowserRouter and other routes.
+
+4. Redirect to the selected event after login
+One important change: when login succeeds, don't always redirect to the home page.
+
+In your Login.jsx, import useLocation and useNavigate:
+
+import { useLocation, useNavigate } from "react-router-dom";
+
+Inside your component:
+
+const navigate = useNavigate();
+const location = useLocation();
+
+After successful login, save the token and redirect:
+
+localStorage.setItem("token", response.data.token);
+
+const redirectTo = location.state?.from || "/";
+
+navigate(redirectTo, { replace: true });
+
+If your login controller returns the token under a different property, use that actual response property.
+
+5. Check your event service
+Make sure src/services/eventService.js contains:
+
+import api from "./api";
+
+export const getUpcomingEvents = async () => {
+  const response = await api.get("/event/upcoming");
+  return response.data;
+};
+
+export const getEventById = async (id) => {
+  const response = await api.get(`/event/${id}`);
+  return response.data;
+};
+
+One detail: I have left the Book Tickets button as a placeholder rather than pretending a booking has been created. Your uploaded design includes a booking confirmation modal; the actual booking should call your backend's POST /api/booking endpoint with { eventId, tickets }.
