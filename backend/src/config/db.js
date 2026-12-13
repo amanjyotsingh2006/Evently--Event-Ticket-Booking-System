@@ -1,13 +1,38 @@
-import mongoose from "mongoose"
+
+import mongoose from "mongoose";
+
+let connectionPromise = null;
 
 const connectDB = async () => {
     try {
-        const connection = await mongoose.connect(process.env.MONGO_DB_URL)
-        console.log(`MongoDB Connected: ${connection.connection.host}`)
+        if (mongoose.connection.readyState === 1) {
+            return mongoose.connection;
+        }
+
+        if (!process.env.MONGO_DB_URL) {
+            throw new Error("MONGO_DB_URL is missing in environment variables");
+        }
+
+        if (!connectionPromise) {
+            connectionPromise = mongoose.connect(
+                process.env.MONGO_DB_URL,
+                {
+                    serverSelectionTimeoutMS: 10000,
+                }
+            );
+        }
+
+        const connection = await connectionPromise;
+
+        console.log(`MongoDB Connected: ${connection.connection.host}`);
+
+        return connection.connection;
+
     } catch (error) {
-        console.error("Error in connecting MongoDB: ", error.message)
-        process.exit(1)
+        connectionPromise = null;
+        console.error("MongoDB Connection Error:", error.message);
+        throw error;
     }
-}
+};
 
 export default connectDB;
